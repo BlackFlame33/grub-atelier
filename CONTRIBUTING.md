@@ -1,18 +1,28 @@
-# Contributing to GRUB ATELIER
+# 参与贡献
 
-Thanks for helping make a better-looking Ventoy boot. Contributions are welcome for source code, original vector art, typography/layout improvements, tests, docs, runtime compatibility evidence and new native resolutions.
+英文参考：[docs/en/CONTRIBUTING.md](docs/en/CONTRIBUTING.md)
 
-## Ground rules
+可以提交代码、原创矢量美术、排版、测试、文档、兼容性记录和新的原生分辨率。
 
-1. **Public contributions use original or clearly compatible assets only.** Do not submit official game illustrations, traced copies, extracted game assets, unlicensed fan art/wallpapers, or screenshots containing them. The Archive Edition is intentionally local-only and is not part of pull-request content.
-2. **Respect font and dependency licences.** New fonts must be OFL or otherwise redistributable, with their licence text added to `assets/fonts` and packaging as appropriate. Do not remove copyright notices.
-3. **Never paste secrets or local paths.** No tokens, cookies, personal API URLs, drive paths from your workstation, or private logs. Redact VM screenshots if they contain real disk/ISO names you do not intend to publish.
-4. **Evidence over assertion.** State official versions, guest firmware, display mode and exact steps. A design render is not a runtime screenshot; an emulator result is not physical-hardware proof.
+## 基本原则
 
-## Development setup
+- 公开内容只用原创或许可明确兼容的素材。不要提交游戏官方插画、描摹件、解包资源、来源不明的同人图，或包含它们的截图。基于官方美术的本地私有版本不进入 PR、公开构建、测试快照或审计白名单。
+- 新字体须为 OFL 或其他允许再分发的许可。把许可文本放进 `assets/fonts` 并接入打包，不要删除版权声明。
+- 不要提交密钥、Cookie、个人 API 地址、本机绝对路径或私有日志。VM 截图里如有不想公开的真实磁盘名或 ISO 名，先打码。
+- 写清官方版本、客户机固件、显示模式和复现步骤。设计渲染图不是运行截图，模拟器结果也不是实机证明。
+
+## 文档约定
+
+- 简体中文是主文档语言，根目录和 `docs/` 下的主文档用中文；英文辅助文档放在 `docs/en/`。两边不必逐句对应，但事实和数值要一致，改一边时确认另一边是否仍然成立。
+- 面向开发者写：直接说明行为、限制和失败方式。标题要短，段落用正常陈述句；表格留给参数、对照和兼容性数据。命令、路径、版本号与已知缺陷按原样保留。
+- 不写宣传口号、自评式表述、戏剧化对比、成串排比、密集加粗和破折号，也不重复免责声明。范围说一次即可。
+- 只写公开仓库里可复现的代码、命令和 Open Edition 结果。个人设备、私有素材和本地操作记录留在被 `.gitignore` 忽略的 `private/`，不要写进文档、Issue 或 PR；本机绝对路径不入文档。未实测的内容标为未验证，不要把推断写成结论。
+
+## 开发环境
+
+需要 Node.js ≥22.18、npm 和 `grub-mkfont`（验证版本 GRUB 2.12）。
 
 ```bash
-# Node.js >=22.18 and npm
 npm ci
 npm run check
 npm run build:public
@@ -20,37 +30,39 @@ npm run verify
 npm run audit:public
 ```
 
-- Install `grub-mkfont` for builds (GRUB 2.12 tested). Linux: `grub-common`. Windows: WSL2 Ubuntu with `grub-common`; the adapter defaults to `-d Ubuntu-24.04 -u root`, override distro with `GRUB_ATELIER_WSL_DISTRO`. If your environment differs, document your actual route in the PR; do not claim the Windows adapter was exercised if only Linux was.
-- macOS is not a verified build host. A contribution adding native `grub-mkfont` setup there should include real command output.
-- No network is required for fonts at build time; they are committed. Choose a reachable npm registry if needed.
-- Generated output stays out of Git: `.cache/`, `dist/`, `private/`, `.scratch/`, coverage and node_modules are ignored.
+- Linux 安装 `grub-common`。Windows 通过 `wsl.exe -d Ubuntu-24.04 -u root -- grub-mkfont …` 调用，发行版不同时设 `GRUB_ATELIER_WSL_DISTRO`。写明你实际走的路径：只在 Linux 上跑过，就别说 Windows 适配器已验证。
+- macOS 不是已验证的构建主机。要补原生 `grub-mkfont` 支持，请附真实命令输出。
+- 字体已提交在仓库，构建时不需要联网下载；npm registry 不可达时自选镜像。
+- 生成物不进 Git：`.cache/`、`dist/`、`private/`、`.scratch/`、`coverage/` 和 `node_modules/` 已在 `.gitignore` 中。
 
-## Change workflow
+## 提交改动
 
-1. Open an issue or draft PR describing the design/behavior change and constraints.
-2. For visual changes, include an **Open Edition** screenshot and note whether it is a vector render or real Ventoy capture. For runtime changes, add the QEMU/firmware/Ventoy version and a short dynamic test record.
-3. Keep a theme's tokens in its `ThemeSpec`; do not hardcode scattered magic unless geometry is inherently renderer-specific. Reuse pure helpers. Keep the public build path incapable of loading archive imagery.
-4. Add or update tests for changed contracts. A pure visual tweak that does not alter contracts still needs a rebuilt Open capture and existing checks green.
-5. Run all gates above; ensure no unexpected generated/private files appear in `git status`.
-6. Use a focused branch and commit messages explaining intent (conventional-prefix style welcome but not mandatory). Open a PR with summary, verification, and screenshots. Maintainers squash/rebase as needed.
+1. 先开 Issue 或 Draft PR，说明设计或行为改动及约束。
+2. 视觉改动附 Open Edition 截图，注明是矢量渲染还是真实 Ventoy 截图。运行时改动写明 QEMU、固件和 Ventoy 版本，附简短动态测试记录。
+3. 主题参数收在对应的 `ThemeSpec` 里；除非几何本身依赖渲染器，不要把常量散落到各处。优先复用纯函数。公开构建路径不得能加载私有美术。
+4. 改动约定就补测试。只改视觉、不动约定，也要重建 Open Edition 截图并让现有检查保持通过。
+5. 跑完上面的门禁，确认 `git status` 中没有意外生成的或私有的文件。
+6. 分支保持聚焦，提交信息说明意图（用不用 conventional prefix 都可以）。PR 写清改动、验证和截图。维护者按需 squash 或 rebase。
 
-## Adding or changing a native resolution
+只改文档时，至少跑 `npm run audit:public`。
 
-Update `RESOLUTIONS`, both theme layouts, authored title/body positions and slices appropriate to that canvas, and expected font counts/geometry tests. Rerender vectors and compile new PF2 sizes; never make a native variant by globally thumbnailing another resolution. Update single-theme preset gfxmode only for tested modes. Add real Ventoy runtime evidence at that framebuffer before claiming support. Other aspect ratios need their own design review.
+## 新增或修改原生分辨率
 
-## Adding a theme
+同时更新 `RESOLUTIONS`、两套主题的布局、该画布上排的标题与正文位置和九宫格切片，以及字体数量、几何测试的期望值。从矢量重新渲染并编译对应字号的 PF2；不要把一种分辨率整体缩略后当作另一种的原生版本。单主题预设的 `gfxmode` 只填实际测过的模式；要在该帧缓冲尺寸上声明支持，需附真实 Ventoy 运行证据。其他宽高比另走设计评审。
 
-A new public theme needs an original visual concept, typed palette/layout, deterministic vector renderer, exporter integration, docs/gallery, unit/integrity checks and an actual runtime capture. Any official-art variant belongs only to the local Archive flow and cannot enter public build inputs, snapshots, tests or audit allowlists.
+## 新增主题
 
-## Screenshot policy
+新的公开主题需要原创视觉概念、带类型的调色板与布局、确定性矢量渲染器、导出器接入、文档与图库、单元及完整性检查，以及一次真实运行截图。基于官方美术的变体只属于本地私有流程，不能进入公开构建输入、快照、测试或审计白名单。
 
-Public `docs/screenshots` currently allowlists exactly four images: the Open Rhodes and Talos themes at 1920×1080 and native1280×720. If you contribute a new original-art public capture, update the explicit allowlist in `scripts/audit-public.mjs`, its boundary tests and licence docs in the same PR. Do not merely remove the gate. Archive screenshots belong under ignored `private/screenshots/archive/` on the owner's machine and must never be attached to an issue or PR.
+## 截图
 
-## Maintainer release checklist (Open Edition)
+`docs/screenshots/` 目前只白名单四张图：Rhodes 和 Talos 在 1920×1080 与原生 1280×720 下的 Open Edition 截图。提交新的原创美术公开截图时，在同一个 PR 中更新 `scripts/audit-public.mjs` 的显式白名单、对应边界测试和许可文档；不要只是删掉门禁。其他截图不进公开仓库，也不要贴到 Issue 或 PR。
 
-1. Starting from clean `main`, `npm ci && npm run check && npm run build:public && npm run verify && npm run audit:public`.
-2. Confirm final hashes in `dist/public/SHA256SUMS.txt`; tag a version matching `PACKAGE_VERSION`. Build again from the tag to confirm determinism if release provenance is desired.
-3. Draft a GitHub Release, attach only the three public ZIPs and `SHA256SUMS.txt`, summarise runtime verification and known limits, link the bilingual docs.
-4. Never attach `private/dist`, official source images, archive screenshots or the disposable VM image. A release workflow must not be granted access to archive art stores.
+## 维护者发布清单（Open Edition）
 
-This checklist describes the maintainer procedure; a remote CI/release run is not asserted by the presence of workflow files in this repository.
+1. 从干净的 `main` 开始：`npm ci && npm run check && npm run build:public && npm run verify && npm run audit:public`。
+2. 核对 `dist/public/SHA256SUMS.txt` 的最终哈希，确认版本标签与 `PACKAGE_VERSION` 一致。需要发布来源证明时，从标签重新构建并确认结果可复现。
+3. 新建 GitHub Release，只附三个公开 ZIP 和 `SHA256SUMS.txt`。正文概述运行验证与已知限制，并链接中英文文档。
+4. 不要附 `private/dist`、官方原图、私有版截图或一次性 VM 镜像。发布工作流不得访问私有素材。
+
+以上是维护者的发布流程。发布前应确认 Actions 中的检查与构建已实际通过；仓库存在 workflow 文件，只说明流程已配置。

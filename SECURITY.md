@@ -1,24 +1,30 @@
-# Security policy
+# 安全说明
 
-## Reporting
+英文参考：[docs/en/SECURITY.md](docs/en/SECURITY.md)
 
-This is a local-first unofficial enthusiasts' GRUB theme project. If a public mirror with private vulnerability reporting/GitHub Security Advisories is available, use that private channel rather than filing a public issue. Include affected file/version, reproduction steps, impact and suggested mitigation. If no private channel exists, contact the repository owner directly through their published profile; do not post exploit details or private material publicly.
+## 上报漏洞
 
-## Scope and trust model
+项目是非官方的本地 GRUB 主题项目。若托管仓库提供 GitHub Security Advisories 等私密漏洞报告渠道，请走该渠道，不要直接开公开 Issue。报告写明受影响的文件或版本、复现步骤、影响和建议修复。
 
-- **Theme data, not privileged software.** A theme consists of `theme.txt`, PNG assets and GRUB PF2 fonts. The developer build generates all of them; release presets only register theme/font paths. No shell execution hooks are embedded in themes. Parsing bugs in GRUB/Ventoy or firmware are upstream matters; report those to upstream projects with minimized repros.
-- **Installer writes your Ventoy data partition.** `grub-atelier-install.mjs` is bundled for convenience. It validates target labels/directories, verifies archive manifest hashes and keeps backups. It is not a sandbox or a code-signing system: run it only on a trusted machine with a trusted archive and the intended drive. `--force` on restore deliberately bypasses newer-config protection; use only when you understand the overwrite.
-- **Integrity vs authenticity.** SHA-256 manifests/checksums detect accidental corruption and archive tampering relative to the shipped checksum. They do not prove who authored an archive. Obtain public ZIPs from the project's official GitHub Release and compare `SHA256SUMS.txt`; do not trust random reuploads.
-- **Windows helper.** Target-volume label probing uses a bounded read-only PowerShell CIM query for a drive root. It does not execute archive-provided code. Still review bundled Node scripts before running them if this matters to your threat model.
+没有私密渠道时，通过仓库所有者公开资料中的联系方式私下联系。不要在公开 Issue、讨论或 PR 中发布利用细节、密钥或私有材料。
 
-## Private artwork/confidentiality
+## 范围与信任边界
 
-The Archive Edition contains third-party official illustrations under a private local-use boundary. Public releases, issues, PRs and CI must never receive those images, derived backgrounds, archive screenshots, private backups or build caches. `npm run audit:public` is defense in depth; do not attempt to bypass it or whitelist a private raster. If private material was exposed, remove public access, rotate any affected credentials, notify the repository owner and follow rights-holder takedown processes as applicable. Deleting source artwork from a later commit does not remove it from Git history; history rewrite may be required by the owner.
+- 主题是数据，不是特权程序。主题由 `theme.txt`、PNG 素材和 GRUB PF2 字体组成。开发构建生成这些文件，发布预设只登记主题与字体路径；主题不包含 shell 执行钩子。GRUB、Ventoy 或固件的解析漏洞属于上游问题，请附最小复现报给相应上游。
+- 安装器会写入你的 Ventoy 数据分区。随包提供的 `grub-atelier-install.mjs` 会校验目标标签与目录、核对归档清单哈希并保留备份。它不是沙箱，也不是代码签名或防恶意软件工具：只在可信机器上，用可信归档，对正确的盘运行。恢复时的 `--force` 会故意绕过“安装后 `ventoy.json` 已被改动”的保护，确认要覆盖时再用。
+- 完整性不等于真实性。SHA-256 清单和校验和能发现意外损坏，也能对照你已知的校验和发现归档被改动，但不能证明归档由谁制作。公开 ZIP 应从项目的官方 GitHub Release 下载，并对照 `SHA256SUMS.txt`；不要信任随机转载。
+- Windows 卷标探测。目标卷标探测对盘符根执行一次有界的只读 PowerShell CIM 查询，不执行归档提供的代码。随包的 Node 脚本仍然由你运行，在意的话先读脚本。
 
-## Secrets and VM evidence
+## 私有素材与保密
 
-Never report real passwords, tokens, SSH keys, recovery codes or personal data. The verification VM uses disposable synthetic fixtures and a locally supplied distro ISO; screenshots should contain only intended QA filenames. Local test images/backups are not distributed. CI workflows must not print credentials and should run with least privilege; release publishing should be restricted to tags and trusted maintainers.
+公开仓库、Release、Issue、PR 和 CI 只接收 Open Edition 与公开测试夹具。官方游戏插画、由它们派生的背景、私有版截图、私有备份和构建缓存不得进入这些位置。
 
-## Supported versions
+`npm run audit:public` 是兜底的公开边界检查，不是许可证明。不要绕过它，也不要把私有位图加入白名单。若私有材料已公开：撤下公开访问，轮换受影响的凭据，通知仓库所有者，并按情况配合权利人的下架流程。之后在提交里删掉原图不会把它从 Git 历史中抹去；是否需要重写历史由所有者决定。
 
-Security/integrity fixes target the latest `main`/release line. Ventoy v1.1.19 is the only runtime baseline verified for v1.0.0.
+## 密钥与 VM 证据
+
+不要上报真实密码、令牌、SSH 密钥、恢复码或个人数据。验证 VM 使用一次性的合成夹具和本地提供的发行版 ISO，截图里只应出现计划公开的 QA 文件名。本地测试镜像和备份不对外分发。CI 不应打印凭据，按最小权限运行；发布仅限标签和可信维护者。
+
+## 支持的版本
+
+安全与完整性修复面向最新的 `main` 和发布线。v1.0.0 唯一验证过的运行时基线是 Ventoy v1.1.19。
