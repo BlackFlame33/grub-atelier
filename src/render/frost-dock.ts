@@ -3,7 +3,10 @@ import path from "node:path";
 import sharp from "sharp";
 import type { Edition, ThemeLayout, ThemeSpec } from "../core/types";
 import type { CustomArtwork } from "./custom-art";
-import { type FrostDockGeometry, frostDockGeometry } from "./geometry";
+import {
+  type FrostDockResponsiveGeometry,
+  frostDockResponsiveGeometry,
+} from "./frost-dock-geometry";
 import { rasterize, svgDoc } from "./svg";
 import type { RenderedTheme } from "./types";
 
@@ -151,7 +154,7 @@ const PALETTE = {
 };
 
 /** Original Open Edition artwork for the left illustration slot. No game artwork or logo is embedded. */
-function openIllustration(height: number): string {
+function openIllustration(width: number, height: number): string {
   const w = 1280;
   const defs =
     '<linearGradient id="oaBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#071B29"/><stop offset="0.55" stop-color="#0C2D3C"/><stop offset="1" stop-color="#103B49"/></linearGradient>' +
@@ -260,7 +263,7 @@ function openIllustration(height: number): string {
   b += L(1158, 104, 1215, 104, "#7BDDDD", 1, 0.17);
   return (
     '<svg xmlns="http://www.w3.org/2000/svg" width="' +
-    Math.round((1280 * height) / 1080) +
+    width +
     '" height="' +
     height +
     '" viewBox="0 0 1280 1080"><defs>' +
@@ -271,104 +274,105 @@ function openIllustration(height: number): string {
   );
 }
 
-function titleTile(g: FrostDockGeometry, s: number): string {
+function titleTile(g: FrostDockResponsiveGeometry): string {
+  const k = g.titleK;
   const mx = g.mx,
     colW = g.colW,
     top = g.tileTop,
     th = g.tileH;
   let out = R(mx, top, colW, th, "url(#rhTitle)", {
-    rx: 5 * s,
+    rx: 5 * k,
     stroke: "#F8FFFF",
-    sw: n(1.4 * s),
+    sw: n(1.4 * k),
     opacity: 0.97,
   });
   out += '<g clip-path="url(#rhTitleClip)">';
   out +=
     '<polygon points="' +
     poly([
-      [mx + colW - 246 * s, top],
-      [mx + colW - 110 * s, top],
-      [mx + colW - 300 * s, top + th],
-      [mx + colW - 436 * s, top + th],
+      [mx + colW - 246 * k, top],
+      [mx + colW - 110 * k, top],
+      [mx + colW - 300 * k, top + th],
+      [mx + colW - 436 * k, top + th],
     ]) +
     '" fill="#1DB4CE" opacity="0.065"/>';
   out +=
     '<polygon points="' +
     poly([
-      [mx + colW - 104 * s, top],
-      [mx + colW - 42 * s, top],
-      [mx + colW - 232 * s, top + th],
-      [mx + colW - 294 * s, top + th],
+      [mx + colW - 104 * k, top],
+      [mx + colW - 42 * k, top],
+      [mx + colW - 232 * k, top + th],
+      [mx + colW - 294 * k, top + th],
     ]) +
     '" fill="#147D99" opacity="0.055"/>';
-  const wx = mx + colW - 104 * s,
-    wy = top + th / 2 + s;
+  const wx = mx + colW - 104 * k,
+    wy = top + th / 2 + k;
   out +=
     '<polygon points="' +
-    hex(wx, wy, 47 * s) +
+    hex(wx, wy, 47 * k) +
     '" fill="none" stroke="#087F96" stroke-width="' +
-    n(3.3 * s) +
+    n(3.3 * k) +
     '" opacity="0.25"/>';
   out +=
     '<polygon points="' +
-    hex(wx, wy, 28 * s) +
+    hex(wx, wy, 28 * k) +
     '" fill="#087F96" opacity="0.085"/>';
   out +=
     '<polygon points="' +
-    hex(wx - 43 * s, wy + 25 * s, 22 * s) +
+    hex(wx - 43 * k, wy + 25 * k, 22 * k) +
     '" fill="none" stroke="#087F96" stroke-width="' +
-    n(2.4 * s) +
+    n(2.4 * k) +
     '" opacity="0.18"/>';
   out +=
     '<polygon points="' +
-    hex(wx + 43 * s, wy + 25 * s, 22 * s) +
+    hex(wx + 43 * k, wy + 25 * k, 22 * k) +
     '" fill="none" stroke="#087F96" stroke-width="' +
-    n(2.4 * s) +
+    n(2.4 * k) +
     '" opacity="0.18"/>';
   out +=
-    L(wx - 17 * s, wy, wx + 17 * s, wy, "#087F96", 2.6 * s, 0.28) +
-    L(wx, wy - 17 * s, wx, wy + 17 * s, "#087F96", 2.6 * s, 0.28) +
+    L(wx - 17 * k, wy, wx + 17 * k, wy, "#087F96", 2.6 * k, 0.28) +
+    L(wx, wy - 17 * k, wx, wy + 17 * k, "#087F96", 2.6 * k, 0.28) +
     "</g>";
   out += T(
-    mx + 32 * s,
-    top + 43 * s,
+    mx + 32 * k,
+    top + 43 * k,
     "RHODES ISLAND   /   PRTS",
-    17.5 * s,
+    Math.max(10, 17.5 * k),
     "#0A788D",
-    { weight: 700, spacing: 2.7 * s },
+    { weight: 700, spacing: 2.7 * k },
   );
-  out += T(mx + 31 * s, top + 132 * s, "终端", 86 * s, "#0B222B", {
+  out += T(mx + 31 * k, top + 132 * k, "终端", 86 * k, "#0B222B", {
     weight: 700,
-    spacing: -1.5 * s,
+    spacing: -1.5 * k,
   });
-  out += T(mx + 229 * s, top + 103 * s, "BOOT MENU", 42 * s, "#183843", {
+  out += T(mx + 229 * k, top + 103 * k, "BOOT MENU", 42 * k, "#183843", {
     family: "Rajdhani",
     weight: 600,
-    spacing: 1.5 * s,
+    spacing: 1.5 * k,
   });
-  out += R(mx + 32 * s, top + 143 * s, 72 * s, 5 * s, "#FF6A2D", {
-    rx: 1.2 * s,
+  out += R(mx + 32 * k, top + 143 * k, 72 * k, 5 * k, "#FF6A2D", {
+    rx: 1.2 * k,
   });
   out += T(
-    mx + 230 * s,
-    top + 135 * s,
+    mx + 230 * k,
+    top + 135 * k,
     "CHOOSE A MEDIUM TO BEGIN",
-    17.5 * s,
+    Math.max(10, 17.5 * k),
     "#426872",
-    { family: "Rajdhani Medium", weight: 500, spacing: 2.5 * s },
+    { family: "Rajdhani Medium", weight: 500, spacing: 2.5 * k },
   );
   return out;
 }
 
 async function frostArtwork(
-  layout: ThemeLayout,
+  g: FrostDockResponsiveGeometry,
   edition: Edition,
   custom?: CustomArtwork,
 ): Promise<Buffer> {
-  const s = layout.height / 1080,
-    aw = Math.round(1280 * s);
+  const aw = g.art.w,
+    ah = g.art.h;
   if (edition === "open") {
-    return rasterize(openIllustration(layout.height));
+    return rasterize(openIllustration(aw, ah));
   }
   if (edition === "custom") {
     if (!custom) throw new Error("Custom edition needs an artwork image.");
@@ -376,7 +380,7 @@ async function frostArtwork(
       // Opaque upload: crop to the illustration bay with attention to the main subject.
       return sharp(custom.data)
         .rotate()
-        .resize(aw, layout.height, {
+        .resize(aw, ah, {
           fit: "cover",
           position: sharp.strategy.attention,
           kernel: "lanczos3",
@@ -391,7 +395,7 @@ async function frostArtwork(
       .rotate()
       .resize({
         width: Math.round(aw * 0.94),
-        height: Math.round(layout.height * 0.94),
+        height: Math.round(ah * 0.94),
         fit: "inside",
         withoutEnlargement: false,
         kernel: "lanczos3",
@@ -400,11 +404,11 @@ async function frostArtwork(
       .toBuffer();
     const meta = await sharp(resized).metadata();
     const dw = meta.width ?? aw,
-      dh = meta.height ?? layout.height;
+      dh = meta.height ?? ah;
     return sharp({
       create: {
         width: aw,
-        height: layout.height,
+        height: ah,
         channels: 4,
         background: { r: 0, g: 0, b: 0, alpha: 0 },
       },
@@ -413,7 +417,7 @@ async function frostArtwork(
         {
           input: resized,
           left: Math.round((aw - dw) / 2),
-          top: Math.round((layout.height - dh) * 0.46),
+          top: Math.round((ah - dh) * 0.46),
         },
       ])
       .png()
@@ -427,7 +431,7 @@ async function frostArtwork(
   const source = await readFile(file);
   return sharp(source)
     .extract({ left: 640, top: 0, width: 1280, height: 1080 })
-    .resize(aw, layout.height, { kernel: "lanczos3" })
+    .resize(aw, ah, { kernel: "lanczos3" })
     .png()
     .toBuffer();
 }
@@ -438,10 +442,11 @@ async function frostBackground(
   edition: Edition,
   custom?: CustomArtwork,
 ): Promise<Buffer> {
-  const g = frostDockGeometry(layout.width, layout.height),
-    s = layout.height / 1080;
-  const fade0 = Math.round(860 * s),
-    fade1 = Math.round(1190 * s);
+  const g = frostDockResponsiveGeometry(layout.width, layout.height),
+    s = g.s,
+    k = g.titleK;
+  const fade0 = g.fade0,
+    fade1 = g.fade1;
   const defs =
     '<linearGradient id="rhBg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0A2231"/><stop offset="0.58" stop-color="#102F40"/><stop offset="1" stop-color="#123749"/></linearGradient>' +
     '<radialGradient id="rhHalo"><stop offset="0" stop-color="#6AE6E5" stop-opacity="0.34"/><stop offset="0.6" stop-color="#2B8BA3" stop-opacity="0.13"/><stop offset="1" stop-color="#0C2635" stop-opacity="0"/></radialGradient>' +
@@ -452,15 +457,15 @@ async function frostBackground(
     '" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0D2A3A" stop-opacity="0"/><stop offset="0.5" stop-color="#0D2B3B" stop-opacity="0.6"/><stop offset="1" stop-color="#102F40" stop-opacity="1"/></linearGradient>' +
     '<linearGradient id="rhTitle" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.97"/><stop offset="0.6" stop-color="#ECF7F3" stop-opacity="0.94"/><stop offset="1" stop-color="#CDE7E4" stop-opacity="0.9"/></linearGradient>' +
     '<pattern id="rhDots" width="' +
-    n(24 * s) +
+    n(24 * k) +
     '" height="' +
-    n(24 * s) +
+    n(24 * k) +
     '" patternUnits="userSpaceOnUse"><circle cx="' +
-    n(1.3 * s) +
+    n(1.3 * k) +
     '" cy="' +
-    n(1.3 * s) +
+    n(1.3 * k) +
     '" r="' +
-    n(1.25 * s) +
+    n(1.25 * k) +
     '" fill="#A1E4E3" opacity="0.16"/></pattern>' +
     '<clipPath id="rhTitleClip"><rect x="' +
     g.mx +
@@ -471,9 +476,36 @@ async function frostBackground(
     '" height="' +
     g.tileH +
     '" rx="' +
-    n(5 * s) +
+    n(5 * k) +
     '"/></clipPath>' +
     '<linearGradient id="rhShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06131D" stop-opacity="0"/><stop offset="1" stop-color="#06131D" stop-opacity="0.54"/></linearGradient>';
+  // The ultrawide composition insets the original vector art from the left edge.
+  // Feather that edge so the illustration's own gradient never shows a hard seam.
+  const artMask =
+    edition === "open" && g.art.x > 0
+      ? '<linearGradient id="rhArtIn" x1="' +
+        g.art.x +
+        '" y1="0" x2="' +
+        (g.art.x + Math.round(150 * s)) +
+        '" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#000000"/><stop offset="1" stop-color="#ffffff"/></linearGradient>' +
+        '<mask id="rhArtMask" maskUnits="userSpaceOnUse" x="' +
+        n(g.art.x) +
+        '" y="' +
+        n(g.art.y) +
+        '" width="' +
+        n(g.art.w) +
+        '" height="' +
+        n(g.art.h) +
+        '"><rect x="' +
+        n(g.art.x) +
+        '" y="' +
+        n(g.art.y) +
+        '" width="' +
+        n(g.art.w) +
+        '" height="' +
+        n(g.art.h) +
+        '" fill="url(#rhArtIn)"/></mask>'
+      : "";
   let b = R(0, 0, layout.width, layout.height, "url(#rhBg)");
   b +=
     '<ellipse cx="' +
@@ -481,80 +513,91 @@ async function frostBackground(
     '" cy="' +
     n(layout.height * 0.37) +
     '" rx="' +
-    n(600 * s) +
+    n(600 * k) +
     '" ry="' +
-    n(500 * s) +
+    n(500 * k) +
     '" fill="url(#rhHalo)"/>';
   b += R(
-    g.mx - 50 * s,
+    g.mx - 50 * k,
     0,
-    layout.width - g.mx + 50 * s,
+    layout.width - g.mx + 50 * k,
     layout.height,
     "url(#rhDots)",
     { opacity: 0.7 },
   );
-  const markX = g.mx + g.colW * 0.63,
-    markY = n(g.menuTop + 5 * (g.itemHeight + g.itemSpacing) + 140 * s);
-  b += C(markX, markY, 126 * s, "none", {
-    stroke: "#9FE8E4",
-    sw: n(1.3 * s),
-    opacity: 0.11,
-  });
-  b += C(markX, markY, 94 * s, "none", {
-    stroke: "#9FE8E4",
-    sw: n(1.3 * s),
-    opacity: 0.09,
-    extra: `stroke-dasharray="${n(5 * s)} ${n(13 * s)}"`,
-  });
+  if (g.markY !== null) {
+    const markX = g.mx + g.colW * 0.63,
+      markY = n(g.markY);
+    b += C(markX, markY, 126 * k, "none", {
+      stroke: "#9FE8E4",
+      sw: n(1.3 * k),
+      opacity: 0.11,
+    });
+    b += C(markX, markY, 94 * k, "none", {
+      stroke: "#9FE8E4",
+      sw: n(1.3 * k),
+      opacity: 0.09,
+      extra: `stroke-dasharray="${n(5 * k)} ${n(13 * k)}"`,
+    });
+    b +=
+      '<polygon points="' +
+      hex(markX, markY, 96 * k) +
+      '" fill="none" stroke="#9FE8E4" stroke-width="' +
+      n(1.6 * k) +
+      '" opacity="0.11"/>';
+  }
+  const art = await frostArtwork(g, edition, custom);
   b +=
-    '<polygon points="' +
-    hex(markX, markY, 96 * s) +
-    '" fill="none" stroke="#9FE8E4" stroke-width="' +
-    n(1.6 * s) +
-    '" opacity="0.11"/>';
-  const art = await frostArtwork(layout, edition, custom);
-  const aw = Math.round(1280 * s);
-  b +=
-    '<image x="0" y="0" width="' +
-    aw +
+    '<image x="' +
+    g.art.x +
+    '" y="' +
+    g.art.y +
+    '" width="' +
+    g.art.w +
     '" height="' +
-    layout.height +
-    '" href="data:image/png;base64,' +
+    g.art.h +
+    '"' +
+    (artMask ? ' mask="url(#rhArtMask)"' : "") +
+    ' href="data:image/png;base64,' +
     art.toString("base64") +
     '"/>';
   b += R(
-    fade0 - 100 * s,
+    fade0 - 100 * k,
     0,
-    layout.width - (fade0 - 100 * s),
+    layout.width - (fade0 - 100 * k),
     layout.height,
     "url(#rhFade)",
   );
   b += R(fade1, 0, layout.width - fade1, layout.height, "url(#rhBg)");
   b += R(fade0, 0, layout.width - fade0, layout.height, "url(#rhFade)");
   b += R(0, layout.height - 155 * s, layout.width, 155 * s, "url(#rhShade)");
-  b += titleTile(g, s);
+  b += titleTile(g);
   b += R(g.strip.x, g.strip.y, g.strip.w, g.strip.h, "#061924", {
-    rx: 4 * s,
+    rx: 4 * k,
     opacity: 0.78,
     stroke: "#386172",
-    sw: s,
+    sw: k,
   });
-  b += R(g.hotkey.x, g.strip.y + 5 * s, 46 * s, 3 * s, "#45D3E6", {
-    rx: 1.5 * s,
+  b += R(g.hotkey.x, g.strip.y + 5 * k, 46 * k, 3 * k, "#45D3E6", {
+    rx: 1.5 * k,
     opacity: 0.95,
   });
-  return sharp(rasterize(svgDoc(layout.width, layout.height, b, defs)))
+  return sharp(
+    rasterize(svgDoc(layout.width, layout.height, b, defs + artMask)),
+  )
     .flatten({ background: "#0A2231" })
     .removeAlpha()
     .png({ compressionLevel: 9 })
     .toBuffer();
 }
 
-function itemMasterSvg(): string {
+function itemMasterSvg(opaque = false): string {
   const w = 664,
     h = 86;
-  const defs =
-    '<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/><stop offset="0.5" stop-color="#F0F8F5" stop-opacity="0.91"/><stop offset="1" stop-color="#D5EBE8" stop-opacity="0.86"/></linearGradient><clipPath id="clip"><rect x="0.7" y="0.7" width="662.6" height="84.6" rx="5"/></clipPath>';
+  // At 640x480 GRUB drops semi-transparent normal item pixmaps; keep the
+  // rounded silhouette but make the ice-tile fill opaque for that tier.
+  const stopOpacity = opaque ? "1" : "0.95";
+  const defs = `<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="${stopOpacity}"/><stop offset="0.5" stop-color="#F0F8F5" stop-opacity="${opaque ? "1" : "0.91"}"/><stop offset="1" stop-color="#D5EBE8" stop-opacity="${opaque ? "1" : "0.86"}"/></linearGradient><clipPath id="clip"><rect x="0.7" y="0.7" width="662.6" height="84.6" rx="5"/></clipPath>`;
   let b = R(0.7, 0.7, w - 1.4, h - 1.4, "url(#g)", {
     rx: 5,
     stroke: "#F5FFFF",
@@ -754,17 +797,34 @@ async function cutNine(
 }
 
 async function frostAssets(layout: ThemeLayout): Promise<Map<string, Buffer>> {
-  const g = frostDockGeometry(layout.width, layout.height),
+  const g = frostDockResponsiveGeometry(layout.width, layout.height),
     s = layout.height / 1080,
     a = new Map<string, Buffer>();
-  await cutNine(
-    a,
-    "item",
-    await scaledMaster(itemMasterSvg(), 664, 86, g.colW, g.cardH),
+  let itemMaster = await scaledMaster(
+    itemMasterSvg(layout.height <= 480),
+    664,
+    86,
     g.colW,
     g.cardH,
-    { l: g.border, r: g.border, t: g.border, b: g.border },
   );
+  if (layout.height <= 480) {
+    // Resampling leaves interior alpha at 248; GRUB 2.12 only paints these
+    // tiny normal-item slices reliably at full opacity. Restore alpha=255
+    // inside the tile while retaining the anti-aliased rounded corners.
+    const raw = await sharp(itemMaster)
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    for (let i = 3; i < raw.data.length; i += 4)
+      if (raw.data[i]! >= 200) raw.data[i] = 255;
+    itemMaster = await sharp(raw.data, { raw: raw.info }).png().toBuffer();
+  }
+  await cutNine(a, "item", itemMaster, g.colW, g.cardH, {
+    l: g.border,
+    r: g.border,
+    t: g.border,
+    b: g.border,
+  });
   await cutNine(
     a,
     "select",

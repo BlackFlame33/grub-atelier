@@ -1,7 +1,12 @@
 #!/usr/bin/env node
 import { buildCustomArtwork, buildEdition } from "./build/build";
 import { formatBytes } from "./cli/utils";
-import type { Edition, ThemeKey } from "./core/types";
+import {
+  type Edition,
+  RESOLUTIONS,
+  type ResolutionName,
+  type ThemeKey,
+} from "./core/types";
 
 interface Flags {
   [key: string]: string | boolean;
@@ -27,6 +32,25 @@ function parseFlags(argv: string[]): { positional: string[]; flags: Flags } {
 async function main(): Promise<void> {
   const { positional, flags } = parseFlags(process.argv.slice(2));
   const command = positional[0] ?? "help";
+  const requestedResolutions = (): ResolutionName[] | undefined => {
+    if (typeof flags.resolutions !== "string") return undefined;
+    const names = flags.resolutions
+      .split(",")
+      .map((name) => name.trim())
+      .filter(Boolean);
+    if (names.length === 0)
+      throw new Error("--resolutions needs at least one WxH value.");
+    const unknown = names.filter(
+      (name) => !RESOLUTIONS.includes(name as ResolutionName),
+    );
+    if (unknown.length)
+      throw new Error(
+        "Resolution is not in the native catalog: " +
+          unknown.join(", ") +
+          ". See README.md.",
+      );
+    return names as ResolutionName[];
+  };
   if (command === "build") {
     const requested = String(flags.edition ?? "open");
     if (!["open", "archive", "both"].includes(requested))
@@ -38,6 +62,7 @@ async function main(): Promise<void> {
       console.log(`▸ building ${edition} edition`);
       const result = await buildEdition(edition, {
         outDir: typeof flags.out === "string" ? flags.out : undefined,
+        resolutions: requestedResolutions(),
       });
       for (const t of result.themes)
         console.log(
@@ -67,6 +92,7 @@ async function main(): Promise<void> {
     );
     const result = await buildCustomArtwork(theme as ThemeKey, flags.image, {
       outDir: typeof flags.out === "string" ? flags.out : undefined,
+      resolutions: requestedResolutions(),
     });
     for (const t of result.themes)
       console.log(
@@ -103,8 +129,8 @@ async function main(): Promise<void> {
         "GRUB ATELIER — RHODES ISLAND // PRTS + ENDFIELD // SIGNAL FIELD",
         "",
         "Usage:",
-        "  atelier build [--edition open|archive|both] [--out dir]",
-        "  atelier artwork --theme rhodes|endfield --image <png|jpg|webp> [--out dir]",
+        "  atelier build [--edition open|archive|both] [--out dir] [--resolutions WxH,WxH]",
+        "  atelier artwork --theme rhodes|endfield --image <png|jpg|webp> [--out dir] [--resolutions WxH,WxH]",
         "  atelier verify [--dir dist/public]",
         "  atelier install --archive release.zip --target E:\\ [--dry-run]",
         "  atelier restore --target E:\\ --backup <id>",

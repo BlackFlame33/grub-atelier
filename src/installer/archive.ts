@@ -59,6 +59,8 @@ export async function loadPackageArchive(
   zipPath: string,
 ): Promise<LoadedPackage> {
   const compressed = new Uint8Array(await readFile(zipPath));
+  // The 30-theme responsive bundle shares one deduplicated PF2 bank, so the
+  // original compressed and expanded archive limits remain ample.
   if (compressed.byteLength > 128 * 1024 * 1024)
     throw new Error("Archive exceeds the 128 MiB safety limit.");
   let raw: Record<string, Uint8Array>;

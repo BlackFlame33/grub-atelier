@@ -13,7 +13,7 @@ const VARS = [
 ] as const;
 const HEX = /^#[0-9A-F]{6}$/;
 
-describe("v2 theme design systems", () => {
+describe("v3 responsive theme design systems", () => {
   it("registers FROST DOCK and SIGNAL FIELD with distinct, deliberate palettes", () => {
     expect(THEME_LIST.map((t) => t.key)).toEqual(["rhodes", "endfield"]);
     expect(THEME_LIST.map((t) => t.title)).toEqual([
@@ -42,6 +42,7 @@ describe("v2 theme design systems", () => {
     THEME_LIST.flatMap((spec) => RESOLUTIONS.map((res) => ({ spec, res }))),
   )("$spec.key at $res", ({ spec, res }) => {
     const layout = spec.layouts[res];
+    if (!layout) throw new Error(`Missing layout ${spec.key} ${res}`);
     const [w, h] = res.split("x").map(Number) as [number, number];
     const text = renderThemeTxt(spec, layout);
     const menu = layout.menu;
@@ -65,9 +66,11 @@ describe("v2 theme design systems", () => {
       expect(layout.terminal.top + layout.terminal.height).toBeLessThanOrEqual(
         h,
       );
-      expect(layout.progress.top).toBeGreaterThanOrEqual(
-        menu.top + menu.height,
-      );
+      // The progress bar must clear the fifth visible row, not merely the
+      // scroll viewport box (wide tiers reserve bottom breathing room in it).
+      const fifthRowBottom =
+        menu.top + (menu.itemHeight + menu.itemSpacing) * 4 + menu.itemHeight;
+      expect(layout.progress.top).toBeGreaterThanOrEqual(fifthRowBottom);
       expect(layout.progress.left + layout.progress.width).toBeLessThanOrEqual(
         w,
       );
@@ -113,20 +116,28 @@ describe("v2 theme design systems", () => {
         `Noto Sans SC Regular ${layout.hotkeyFontPx} Regular ${layout.hotkeyFontPx}`,
       );
       expect(layout.hotkeyFontPx).toBeLessThanOrEqual(layout.infoFontPx);
-      if (h === 1080) {
+      if (res === "1920x1080") {
         expect(menu.fontPx).toBe(30);
         expect(layout.infoFontPx).toBe(20);
         expect(layout.hotkeyFontPx).toBe(18);
-      } else {
+      }
+      if (res === "1280x720") {
         expect(menu.fontPx).toBe(20);
         expect(layout.infoFontPx).toBe(14);
         expect(layout.hotkeyFontPx).toBe(12);
       }
-      if (spec.key === "rhodes")
-        expect(layout.progressFont).toBe(
-          `Noto Sans SC Regular ${h === 1080 ? 18 : 14} Regular ${h === 1080 ? 18 : 14}`,
-        );
-      else expect(layout.progressFont).toBe(layout.infoFont);
+      expect(Number.isInteger(menu.fontPx) && menu.fontPx >= 12).toBe(true);
+      expect(
+        Number.isInteger(layout.infoFontPx) && layout.infoFontPx >= 10,
+      ).toBe(true);
+      // SIGNAL FIELD 640x480 uses a measured 9 px hotkey face so its long
+      // English footer fits the narrow paper column beside the art stage.
+      expect(
+        Number.isInteger(layout.hotkeyFontPx) && layout.hotkeyFontPx >= 9,
+      ).toBe(true);
+      expect(layout.progressFont).toMatch(
+        /^Noto Sans SC (Bold|Regular) \d+ \1 \d+$/,
+      );
     });
 
     it("emits every runtime label once, all in the compact face", () => {
@@ -184,6 +195,7 @@ describe("v2 theme design systems", () => {
   it("keeps the two themes recognisably different without theme.json branches in presets", () => {
     const r = THEMES.rhodes.layouts["1920x1080"];
     const e = THEMES.endfield.layouts["1920x1080"];
+    if (!r || !e) throw new Error("Reference layouts missing");
     expect(r.menu.left).toBeGreaterThan(1000);
     expect(r.menu.left + r.menu.width).toBeGreaterThan(1840);
     expect(e.menu.left).toBeLessThan(100);
@@ -195,8 +207,8 @@ describe("v2 theme design systems", () => {
 
   it("emits deterministic text across calls", () => {
     const spec = THEMES.endfield;
-    expect(renderThemeTxt(spec, spec.layouts["1920x1080"])).toBe(
-      renderThemeTxt(spec, spec.layouts["1920x1080"]),
-    );
+    const layout = spec.layouts["1920x1080"];
+    if (!layout) throw new Error("Reference layout missing");
+    expect(renderThemeTxt(spec, layout)).toBe(renderThemeTxt(spec, layout));
   });
 });

@@ -1,24 +1,30 @@
 import type { InfoSlot, ThemeLayout, ThemeSpec } from "../core/types";
-import { signalFieldGeometry } from "../render/geometry";
+import { parseResolution, RESOLUTIONS } from "../core/types";
+import { bankedNotoPx } from "../fonts/bank";
+import { signalFieldPlan } from "../render/signal-field-geometry";
 
 /** SIGNAL FIELD: aluminium paper, graphite tiles and a signal-yellow action wedge. */
 const runtimeName = (style: "Bold" | "Regular", size: number): string =>
   `Noto Sans SC ${style} ${size} ${style} ${size}`;
 
 const STATE = "#3A4A40";
-function layout(width: number, height: number): ThemeLayout {
-  const g = signalFieldGeometry(width, height);
-  const hd = height === 720;
-  const menuPx = hd ? 20 : 30;
-  const infoPx = hd ? 14 : 20;
-  const hotkeyPx = hd ? 12 : 18;
+
+/**
+ * Pure, deterministic layout for any canvas accepted by the resolution parser.
+ * The responsive plan in signal-field-geometry owns every coordinate and font
+ * size (integer px), so background artwork, slices and GRUB geometry stay aligned.
+ */
+export function layout(width: number, height: number): ThemeLayout {
+  const p = signalFieldPlan(width, height);
+  // The plan reserves space at the requested size; text uses the closest smaller banked face.
+  const menuPx = bankedNotoPx("Bold", p.fonts.menu);
+  const infoPx = bankedNotoPx("Regular", p.fonts.info);
+  const hotkeyPx = bankedNotoPx("Regular", p.fonts.hotkey);
   const menuFont = runtimeName("Bold", menuPx);
   const infoFont = runtimeName("Regular", infoPx);
   const hotkeyFont = runtimeName("Regular", hotkeyPx);
-  const first = g.stateRows.left[0] ?? g.left;
-  const second =
-    g.stateRows.left[1] ?? first + Math.round((340 * height) / 1080);
-  const [top0 = g.menuTop, top1 = top0, top2 = top0] = g.stateRows.tops;
+  const [first, second] = p.stateRows.lefts;
+  const [top0, top1, top2] = p.stateRows.tops;
   const stateNames: Array<[InfoSlot["variable"], number, number]> = [
     ["VTOY_MEM_DISK", first, top0],
     ["VTOY_ISO_RAW", first, top1],
@@ -29,8 +35,8 @@ function layout(width: number, height: number): ThemeLayout {
   const info: InfoSlot[] = [
     {
       variable: "VTOY_HOTKEY_TIP",
-      left: g.hotkey.left,
-      top: g.hotkey.top,
+      left: p.hotkey.left,
+      top: p.hotkey.top,
       color: "#25322C",
     },
     ...stateNames.map(([variable, left, top]) => ({
@@ -44,12 +50,12 @@ function layout(width: number, height: number): ThemeLayout {
     width,
     height,
     menu: {
-      left: g.grubMenu.left,
-      top: g.grubMenu.top,
-      width: g.grubMenu.width,
-      height: g.grubMenu.height,
-      itemHeight: g.rowH,
-      itemSpacing: g.rowGap,
+      left: p.menu.left,
+      top: p.menu.top,
+      width: p.menu.width,
+      height: p.menu.height,
+      itemHeight: p.menu.itemHeight,
+      itemSpacing: p.menu.itemSpacing,
       itemPadding: 0,
       fontPx: menuPx,
       itemColor: "#F2F2E4",
@@ -63,22 +69,26 @@ function layout(width: number, height: number): ThemeLayout {
     progressFont: infoFont,
     info,
     progress: {
-      left: g.progress.left,
-      top: g.progress.top,
-      width: g.progress.width,
-      height: g.progress.height,
+      left: p.progress.left,
+      top: p.progress.top,
+      width: p.progress.width,
+      height: p.progress.height,
       textColor: "#101511",
       fill: "#FFE900",
       track: "#C4CEC3",
       border: "#45554B",
     },
     terminal: {
-      left: g.terminal.left,
-      top: g.terminal.top,
-      width: g.terminal.width,
-      height: g.terminal.height,
+      left: p.terminal.left,
+      top: p.terminal.top,
+      width: p.terminal.width,
+      height: p.terminal.height,
     },
-    ventoy: { left: "77%", top: "2%", color: "#C4D8D4" },
+    ventoy: {
+      left: width <= 640 ? "70%" : "77%",
+      top: "2%",
+      color: "#C4D8D4",
+    },
   };
 }
 
@@ -104,7 +114,13 @@ export const endfield: ThemeSpec = {
     microWeight: 600,
     menuFamily: "Noto Sans SC",
   },
-  layouts: { "1920x1080": layout(1920, 1080), "1280x720": layout(1280, 720) },
+  layouts: Object.fromEntries(
+    RESOLUTIONS.map((name) => {
+      const { width, height } = parseResolution(name);
+      return [name, layout(width, height)];
+    }),
+  ) as Record<string, ThemeLayout>,
+  layoutFor: (width, height) => layout(width, height),
   archiveArt: {
     id: "perlica-field-record",
     filename: "perlica-official.png",

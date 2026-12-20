@@ -1,6 +1,6 @@
 {
   "name": "grub-atelier",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "description": "GRUB ATELIER: two Ventoy GRUB theme design systems with original Open artwork, optional owner-supplied illustrations and reproducible release builds.",

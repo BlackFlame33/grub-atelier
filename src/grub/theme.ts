@@ -50,7 +50,7 @@ export function renderThemeTxt(spec: ThemeSpec, layout: ThemeLayout): string {
     `  item_padding = ${m.itemPadding}`,
     "  icon_width = 0",
     "  icon_height = 0",
-    `  item_icon_space = ${frost ? 30 : 0}`,
+    `  item_icon_space = ${frost ? Math.max(12, Math.round((30 * layout.height) / 1080)) : 0}`,
     '  item_pixmap_style = "item_*.png"',
     '  selected_item_pixmap_style = "select_*.png"',
     '  menu_pixmap_style = "menu_*.png"',

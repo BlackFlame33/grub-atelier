@@ -24,18 +24,25 @@ export function pf2Requests(layout: ThemeLayout): {
   menu: Pf2Request;
   info: Pf2Request;
   hotkey: Pf2Request;
+  progress: Pf2Request;
 } {
-  const parse = (name: string, weight: NotoWeight): Pf2Request => {
+  const parse = (name: string, weight?: NotoWeight): Pf2Request => {
     const m = /^Noto Sans SC (Bold|Regular) (\d+) \1 \2$/.exec(name);
-    if (!m || m[1] !== weight)
+    if (!m || (weight && m[1] !== weight))
       throw new Error(`Unexpected PF2 font descriptor: ${name}`);
-    return { weight, sizePx: Number(m[2]), name };
+    return { weight: m[1] as NotoWeight, sizePx: Number(m[2]), name };
   };
   return {
     menu: parse(layout.itemFont, "Bold"),
     info: parse(layout.infoFont, "Regular"),
     hotkey: parse(layout.hotkeyFont, "Regular"),
+    progress: parse(layout.progressFont),
   };
+}
+
+/** Stable payload filename shared by every theme that needs the same Noto face and size. */
+export function pf2Filename(req: Pf2Request): string {
+  return `NotoSansSC-${req.weight}-${req.sizePx}.pf2`;
 }
 
 function toWsl(p: string): string {

@@ -16,7 +16,7 @@ WORK=${GRUB_ATELIER_VM_WORK:-/tmp/grub-atelier-vm-smoke}
 VERSION=1.1.19
 TARBALL="$WORK/ventoy-${VERSION}-linux.tar.gz"
 TAR_SHA256=7eaa775fc5ecaef75ee81b5f0e98c976560db8e1d4032190ea8d70144da1e4a9
-ARCHIVE="$ROOT/dist/public/dual-1920x1080-open-ventoy-v2.0.0.zip"
+ARCHIVE="$ROOT/dist/public/dual-responsive-open-ventoy-v3.0.0.zip"
 BUNDLED="$ROOT/dist/bin/install.mjs"
 [[ -f "$ARCHIVE" && -f "$BUNDLED" ]] || { echo "Run npm run build:public first" >&2; exit 2; }
 mkdir -p "$WORK/screens" "$WORK/mnt" "$WORK/backups"

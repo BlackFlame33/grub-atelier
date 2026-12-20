@@ -1,18 +1,26 @@
-import type { InfoSlot, ThemeLayout, ThemeSpec } from "../core/types";
-import { frostDockGeometry } from "../render/geometry";
+import {
+  type InfoSlot,
+  parseResolution,
+  RESOLUTIONS,
+  type ThemeLayout,
+  type ThemeSpec,
+} from "../core/types";
+import { bankedNotoPx } from "../fonts/bank";
+import { frostDockResponsiveGeometry } from "../render/frost-dock-geometry";
 
 /** FROST DOCK: cool, translucent cards for a Rhodes Island / PRTS boot console. */
 const runtimeName = (style: "Bold" | "Regular", size: number): string =>
   `Noto Sans SC ${style} ${size} ${style} ${size}`;
 
 const STATE = "#9CC5CA";
-function layout(width: number, height: number): ThemeLayout {
-  const g = frostDockGeometry(width, height);
-  const hd = height === 720;
-  const menuPx = hd ? 20 : 30;
-  const infoPx = hd ? 14 : 20;
-  const hotkeyPx = hd ? 12 : 18;
-  const progressPx = hd ? 14 : 18;
+/** Responsive FROST DOCK layout for any canvas size (pure). */
+export function layout(width: number, height: number): ThemeLayout {
+  const g = frostDockResponsiveGeometry(width, height);
+  // Geometry reserves space at the requested size; text uses the closest smaller banked face.
+  const menuPx = bankedNotoPx("Bold", g.menuPx);
+  const infoPx = bankedNotoPx("Regular", g.infoPx);
+  const hotkeyPx = bankedNotoPx("Regular", g.hotkeyPx);
+  const progressPx = bankedNotoPx("Regular", g.progressPx);
   const menuFont = runtimeName("Bold", menuPx);
   const infoFont = runtimeName("Regular", infoPx);
   const hotkeyFont = runtimeName("Regular", hotkeyPx);
@@ -75,8 +83,18 @@ function layout(width: number, height: number): ThemeLayout {
       width: g.terminal.w,
       height: g.terminal.h,
     },
-    ventoy: { left: "77%", top: "2%", color: "#A6CDD1" },
+    ventoy: {
+      left: width <= 640 ? "70%" : "77%",
+      top: "2%",
+      color: "#A6CDD1",
+    },
   };
+}
+
+const layouts: Record<string, ThemeLayout> = {};
+for (const res of RESOLUTIONS) {
+  const { width, height } = parseResolution(res);
+  layouts[res] = layout(width, height);
 }
 
 export const rhodes: ThemeSpec = {
@@ -101,7 +119,8 @@ export const rhodes: ThemeSpec = {
     microWeight: 600,
     menuFamily: "Noto Sans SC",
   },
-  layouts: { "1920x1080": layout(1920, 1080), "1280x720": layout(1280, 720) },
+  layouts,
+  layoutFor: (width, height) => layout(width, height),
   archiveArt: {
     id: "amiya-in-a-myriad-of-universes",
     filename: "amiya-archive-a.png",

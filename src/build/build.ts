@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type {
   BuildOptions,
@@ -9,7 +9,13 @@ import type {
   ThemeKey,
   ThemeSpec,
 } from "../core/types";
-import { getPf2, PROJECT_ROOT, pf2Requests } from "../fonts/pf2";
+import { RESOLUTIONS } from "../core/types";
+import {
+  getPf2,
+  type Pf2Request,
+  PROJECT_ROOT,
+  pf2Filename,
+} from "../fonts/pf2";
 import { renderThemeTxt } from "../grub/theme";
 import { type CustomArtwork, loadCustomArtwork } from "../render/custom-art";
 import { renderFrostDock } from "../render/frost-dock";
@@ -18,9 +24,13 @@ import type { RenderedTheme } from "../render/types";
 import { THEMES } from "../themes";
 import {
   buildPreset,
+  FONT_HOME_RESOLUTION,
+  fontHomeRelative,
+  layoutFontRequests,
   PACKAGE_KINDS,
   PACKAGE_VERSION,
   type PackageKind,
+  packageThemes,
   packageZipName,
   presetFilename,
   themeDirName,
@@ -112,9 +122,10 @@ async function renderOne(
 ): Promise<BuiltThemeInfo> {
   await verifyArchiveSources(edition, spec, archiveDir);
   const layout = spec.layouts[res];
+  if (!layout) throw new Error(`No layout for ${spec.key} at ${res}`);
   const id = themeDirName(spec, edition, res);
   const dir = path.join(stagingFor(edition), "ventoy", "themes", id);
-  await mkdir(path.join(dir, "fonts"), { recursive: true });
+  await mkdir(dir, { recursive: true });
   const rendered = await RENDERERS[spec.key](spec, layout, edition, custom);
   await writeFile(path.join(dir, "background.png"), rendered.background);
   for (const [name, data] of rendered.assets)
@@ -124,23 +135,7 @@ async function renderOne(
     renderThemeTxt(spec, layout),
     "utf8",
   );
-  const reqs = pf2Requests(layout);
-  const menuPf2 = getPf2(reqs.menu);
-  const infoPf2 = getPf2(reqs.info);
-  const hotkeyPf2 = getPf2(reqs.hotkey);
-  await writeFile(
-    path.join(dir, "fonts", `${spec.key}-menu-${reqs.menu.sizePx}.pf2`),
-    menuPf2,
-  );
-  await writeFile(
-    path.join(dir, "fonts", `${spec.key}-info-${reqs.info.sizePx}.pf2`),
-    infoPf2,
-  );
-  await writeFile(
-    path.join(dir, "fonts", `${spec.key}-hotkey-${reqs.hotkey.sizePx}.pf2`),
-    hotkeyPf2,
-  );
-  const fileCount = 1 + rendered.assets.size + 1 + 3;
+  const fileCount = 1 + rendered.assets.size + 1;
   return {
     key: spec.key,
     id,
@@ -151,20 +146,43 @@ async function renderOne(
   };
 }
 
-function packageThemes(
-  kind: PackageKind,
-  _edition: Edition,
-): Array<{ key: ThemeKey; res: ResolutionName }> {
-  if (kind === "dual")
-    return [
-      { key: "rhodes", res: "1920x1080" },
-      { key: "endfield", res: "1920x1080" },
-    ];
-  const key: ThemeKey = kind === "single-rhodes" ? "rhodes" : "endfield";
-  return [
-    { key, res: "1920x1080" },
-    { key, res: "1280x720" },
-  ];
+/** Remove only prior generated release ZIPs for this edition; leave user files alone. */
+async function cleanGeneratedReleases(
+  outDir: string,
+  edition: Edition,
+): Promise<void> {
+  const token =
+    edition === "open" ? "-open" : edition === "custom" ? "-custom" : "";
+  const generated = new RegExp(
+    "^(?:rhodes-prts|talos-survey|endfield-signal|dual-1920x1080|dual-responsive)" +
+      token +
+      "-ventoy-v[0-9]+\\.[0-9]+\\.[0-9]+\\.zip$",
+  );
+  for (const entry of await readdir(outDir, { withFileTypes: true })) {
+    if (entry.isFile() && generated.test(entry.name))
+      await rm(path.join(outDir, entry.name));
+  }
+}
+
+/** Install the OFL bitmap faces required by a package beside its first registered theme. */
+async function writeFontBank(
+  stagingEdition: string,
+  homeRelative: string,
+  requests: Pf2Request[],
+): Promise<{ files: number; bytes: number }> {
+  const dir = path.join(stagingEdition, homeRelative, "fonts");
+  await mkdir(dir, { recursive: true });
+  const unique = new Map<string, Pf2Request>();
+  for (const req of requests) unique.set(pf2Filename(req), req);
+  let bytes = 0;
+  for (const [name, req] of [...unique.entries()].sort(([a], [b]) =>
+    a.localeCompare(b),
+  )) {
+    const data = getPf2(req);
+    await writeFile(path.join(dir, name), data);
+    bytes += data.byteLength;
+  }
+  return { files: unique.size, bytes };
 }
 
 async function collectFiles(
@@ -195,8 +213,11 @@ function readmeFor(
     "",
     "CONTENTS",
     ...themes.map(
-      (id) => `  /ventoy/themes/${id}  (complete self-contained GRUB theme)`,
+      (id) =>
+        `  /ventoy/themes/${id}  (native layout, vector-composed background and PNG slices)`,
     ),
+    `  Shared OFL PF2 font bank: ${RESOLUTIONS.length} native layouts use one deduplicated set of Noto faces`,
+    "  stored in the first registered theme directory's /fonts. Ventoy loads this global face set once.",
     `  /presets/${preset}`,
     "  /manifest.json  (SHA-256 for every payload file)",
     "  /licenses/",
@@ -215,9 +236,9 @@ function readmeFor(
     "  2. Back up your existing ventoy.json. Merge only the theme object from the bundled preset",
     `     presets/${preset} into it. Keep ISO, persistence, menu_alias and control keys untouched.`,
     "  3. Reboot into Ventoy. F5 > Theme Select switches themes temporarily.",
-    kind === "dual"
-      ? "  ACTIVE PRESET: two 1920x1080 themes, default_file=1 (Rhodes Island first), gfxmode=1920x1080."
-      : "  ACTIVE PRESET: 1920x1080 + native 1280x720, default_file=0, resolution_fit=1. Use one of those two displays.",
+    `  ACTIVE PRESET: ${RESOLUTIONS.length} native layouts ${kind === "dual" ? "per family" : "of one family"}, default_file=0, resolution_fit=1, gfxmode lists all bundled modes.`,
+    `  Included canvases: ${RESOLUTIONS.join(", ")}.`,
+    "  Ventoy selects the theme whose canvas name matches the active display; other canvases do not load.",
     "",
     "LICENCES",
     "  Original source code and original decorative artwork: MIT (see LICENSE).",
@@ -254,7 +275,7 @@ async function makePackage(
   custom?: CustomArtwork,
 ): Promise<ReleaseAsset> {
   const entries = new Map<string, Uint8Array>();
-  const needed = packageThemes(kind, edition);
+  const needed = packageThemes(kind);
   const themeIds: string[] = [];
   for (const { key, res } of needed) {
     const spec = THEMES[key];
@@ -372,18 +393,33 @@ export async function buildEdition(
   const archiveDir =
     process.env.ARKNIGHTS_ARCHIVE_ART_DIR ?? "private/archive-art";
   await mkdir(outDir, { recursive: true });
+  await cleanGeneratedReleases(outDir, edition);
   await rm(stagingFor(edition), { recursive: true, force: true });
   const built: BuiltThemeInfo[] = [];
-  const wanted = options.resolutions ?? ["1920x1080", "1280x720"];
+  const requested = options.resolutions?.length
+    ? options.resolutions
+    : RESOLUTIONS;
+  const wanted = [...new Set([FONT_HOME_RESOLUTION, ...requested])];
   for (const spec of Object.values(THEMES))
     for (const res of wanted)
       built.push(await renderOne(spec, edition, res, archiveDir));
   const assets: ReleaseAsset[] = [];
   for (const kind of PACKAGE_KINDS) {
-    const ok = packageThemes(kind, edition).every(({ key, res }) =>
+    const members = packageThemes(kind);
+    const ok = members.every(({ key, res }) =>
       built.some((t) => t.id === themeDirName(THEMES[key], edition, res)),
     );
-    if (ok) assets.push(await makePackage(kind, edition, outDir, built));
+    if (!ok) continue;
+    const home = fontHomeRelative(kind, edition);
+    const bankDir = path.join(stagingFor(edition), home, "fonts");
+    await rm(bankDir, { recursive: true, force: true });
+    await writeFontBank(
+      stagingFor(edition),
+      home,
+      members.flatMap(({ key, res }) => layoutFontRequests(THEMES[key], res)),
+    );
+    assets.push(await makePackage(kind, edition, outDir, built));
+    if (kind !== "dual") await rm(bankDir, { recursive: true, force: true });
   }
   const sums = `${assets
     .map((a) => `${a.sha256}  ${a.zipName}`)
@@ -407,12 +443,22 @@ export async function buildCustomArtwork(
   const custom = await loadCustomArtwork(imagePath);
   const outDir = outDirFor(edition, options.outDir);
   await mkdir(outDir, { recursive: true });
+  await cleanGeneratedReleases(outDir, edition);
   await rm(stagingFor(edition), { recursive: true, force: true });
   const built: BuiltThemeInfo[] = [];
-  for (const res of options.resolutions ?? ["1920x1080", "1280x720"])
+  const requested = options.resolutions?.length
+    ? options.resolutions
+    : RESOLUTIONS;
+  const wanted = [...new Set([FONT_HOME_RESOLUTION, ...requested])];
+  for (const res of wanted)
     built.push(await renderOne(spec, edition, res, "", custom));
   const kind: PackageKind =
     theme === "rhodes" ? "single-rhodes" : "single-endfield";
+  await writeFontBank(
+    stagingFor(edition),
+    fontHomeRelative(kind, edition),
+    built.flatMap(({ res }) => layoutFontRequests(spec, res)),
+  );
   const asset = await makePackage(kind, edition, outDir, built, custom);
   await writeFile(
     path.join(outDir, "SHA256SUMS.txt"),
@@ -423,5 +469,5 @@ export async function buildCustomArtwork(
 }
 
 export type { BuiltThemeInfo as ThemeBuildInfo };
-export const BUILD_SIGNATURE = "rhodes-endfield-grub-atelier/2.0.0";
+export const BUILD_SIGNATURE = "rhodes-endfield-grub-atelier/3.0.0";
 export { PACKAGE_VERSION };

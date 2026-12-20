@@ -117,7 +117,10 @@ export interface ThemeSpec {
     microWeight: number;
     menuFamily: string;
   };
-  layouts: Record<"1920x1080" | "1280x720", ThemeLayout>;
+  /** Layouts for the bundled resolution catalog; other sizes are produced by layoutFor. */
+  layouts: Record<string, ThemeLayout>;
+  /** Pure, deterministic layout protocol for any supported canvas. */
+  layoutFor: (width: number, height: number) => ThemeLayout;
   archiveArt: ArchiveArtRequirement;
 }
 
@@ -127,13 +130,44 @@ export interface BuildOptions {
   outDir?: string;
   skipFonts?: boolean;
 }
-export type ResolutionName = "1920x1080" | "1280x720";
-export const RESOLUTIONS: ResolutionName[] = ["1920x1080", "1280x720"];
+/** A concrete pixel canvas. Template-literal typing keeps vendor-facing names honest. */
+export type ResolutionName = `${number}x${number}`;
+/** Bundled responsive catalog. Arbitrary WxH canvases remain available to the build CLI. */
+export const RESOLUTIONS: ResolutionName[] = [
+  "3840x2160",
+  "3440x1440",
+  "2560x1440",
+  "2560x1080",
+  "1920x1200",
+  "1920x1080",
+  "1600x1200",
+  "1600x900",
+  "1366x768",
+  "1280x840",
+  "1280x800",
+  "1280x720",
+  "1024x768",
+  "800x600",
+  "640x480",
+];
+/** 1080p stays the reference design; compact tiers are checked at their native pixel sizes. */
+export const REFERENCE_RESOLUTION: ResolutionName = "1920x1080";
+/** Preferred GRUB mode order for the multi-resolution single-theme package. */
+export const GFXMODES: ResolutionName[] = RESOLUTIONS;
+export function resolutionName(width: number, height: number): ResolutionName {
+  return `${Math.round(width)}x${Math.round(height)}`;
+}
 export function parseResolution(name: string): {
   width: number;
   height: number;
 } {
   const match = /^(\d+)x(\d+)$/.exec(name);
   if (!match) throw new Error(`Invalid resolution: ${name}`);
-  return { width: Number(match[1]), height: Number(match[2]) };
+  const width = Number(match[1]);
+  const height = Number(match[2]);
+  if (width < 320 || height < 240 || width > 7680 || height > 4320)
+    throw new Error(
+      `Resolution outside supported canvas range (320x240 through 7680x4320): ${name}`,
+    );
+  return { width, height };
 }

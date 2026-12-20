@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { type ParseError, parse } from "jsonc-parser/lib/esm/main.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { RESOLUTIONS } from "../src/core/types";
 import {
   digest,
   loadPackageArchive,
@@ -17,8 +18,13 @@ import {
 import { THEMES } from "../src/themes";
 import {
   buildPreset,
+  FONT_HOME_RESOLUTION,
   PACKAGE_KINDS,
+  PACKAGE_VERSION,
+  packageThemes,
   packageZipName,
+  presetFonts,
+  themeDirName,
   themeFonts,
 } from "../src/ventoy/preset";
 import { deterministicZip, readZipEntries, textEntry } from "../src/ventoy/zip";
@@ -86,80 +92,92 @@ function parseJson(text: string): unknown {
   return value;
 }
 
-describe("Ventoy presets for the two editions", () => {
+describe("Ventoy presets for the editions", () => {
   it.each(["open", "archive"] as const)(
-    "dual %s: two 1080p choices, Rhodes first, integer chrome geometry",
+    "dual %s: one native layout per catalog canvas, Rhodes first, integer chrome geometry",
     (edition) => {
       const preset = buildPreset("dual", edition);
-      const suffix = edition === "open" ? "-open" : "";
+      const expected = packageThemes("dual").map(
+        ({ key, res }) =>
+          `/ventoy/themes/${themeDirName(THEMES[key], edition, res)}/theme.txt`,
+      );
+      expect(expected).toHaveLength(RESOLUTIONS.length * 2);
       expect(preset.theme).toMatchObject({
-        file: [
-          `/ventoy/themes/rhodes-prts${suffix}-1920x1080/theme.txt`,
-          `/ventoy/themes/endfield-signal${suffix}-1920x1080/theme.txt`,
-        ],
+        file: expected,
         display_mode: "GUI",
-        default_file: 1,
-        gfxmode: "1920x1080",
+        default_file: 0,
+        resolution_fit: 1,
+        gfxmode: RESOLUTIONS.join(","),
         ventoy_top: "2%",
-        ventoy_left: "77%",
+        ventoy_left: "65%",
       });
-      expect(preset.theme.resolution_fit).toBeUndefined();
-      expect(preset.theme.fonts).toHaveLength(6);
-      expect(new Set(preset.theme.fonts).size).toBe(6);
+      expect(preset.theme.fonts).toEqual(presetFonts("dual", edition));
+      expect(new Set(preset.theme.fonts).size).toBe(preset.theme.fonts?.length);
+      expect(preset.theme.fonts).toHaveLength(
+        presetFonts("dual", edition).length,
+      );
+      const bankRoot = `/ventoy/themes/rhodes-prts${edition === "open" ? "-open" : ""}-${FONT_HOME_RESOLUTION}/fonts/`;
+      for (const font of preset.theme.fonts ?? []) {
+        expect(font.startsWith(bankRoot)).toBe(true);
+        expect(/\/fonts\/NotoSansSC-(Bold|Regular)-\d+\.pf2$/.test(font)).toBe(
+          true,
+        );
+      }
+      expect(preset.theme.fonts?.length).toBeLessThan(
+        packageThemes("dual").reduce(
+          (n, { key, res }) => n + themeFonts(THEMES[key], edition, res).length,
+          0,
+        ),
+      );
       // Real Ventoy 1.1.19 rejects fractional ventoy_top percentages.
       expect(preset.theme.ventoy_top).toMatch(/^\d+%$/);
       expect(preset).toEqual({ theme: preset.theme });
     },
   );
-
   it.each(["open", "archive", "custom"] as const)(
-    "single %s: each theme pairs native 1080p and 720p through resolution_fit",
+    "single %s: every catalog canvas has a native layout and one deduplicated font bank",
     (edition) => {
       for (const kind of ["single-rhodes", "single-endfield"] as const) {
+        const spec = kind === "single-rhodes" ? THEMES.rhodes : THEMES.endfield;
         const preset = buildPreset(kind, edition);
-        const slug =
-          kind === "single-rhodes" ? "rhodes-prts" : "endfield-signal";
-        const suffix =
-          edition === "open" ? "-open" : edition === "custom" ? "-custom" : "";
-        expect(preset.theme.file).toEqual([
-          `/ventoy/themes/${slug}${suffix}-1920x1080/theme.txt`,
-          `/ventoy/themes/${slug}${suffix}-1280x720/theme.txt`,
-        ]);
+        const expected = RESOLUTIONS.map(
+          (res) =>
+            `/ventoy/themes/${themeDirName(spec, edition, res)}/theme.txt`,
+        );
+        expect(preset.theme.file).toEqual(expected);
         expect(preset.theme).toMatchObject({
           default_file: 0,
           resolution_fit: 1,
-          gfxmode: "1920x1080,1280x720",
+          gfxmode: RESOLUTIONS.join(","),
           display_mode: "GUI",
         });
-        expect(preset.theme.fonts).toEqual(
-          expect.arrayContaining([
-            expect.stringMatching(/-hotkey-(18|14|12)\.pf2$/),
-          ]),
+        expect(preset.theme.fonts).toEqual(presetFonts(kind, edition));
+        expect(new Set(preset.theme.fonts).size).toBe(
+          preset.theme.fonts?.length,
         );
-        expect(preset.theme.fonts).toHaveLength(6);
-        expect(new Set(preset.theme.fonts).size).toBe(6);
-        expect(preset.theme.fonts?.slice(0, 3)).toEqual(
-          themeFonts(
-            kind === "single-rhodes" ? THEMES.rhodes : THEMES.endfield,
-            edition,
-            "1920x1080",
+        for (const res of RESOLUTIONS)
+          for (const font of themeFonts(spec, edition, res))
+            expect(preset.theme.fonts).toContain(font);
+        expect(
+          preset.theme.fonts?.every((f) =>
+            /\/fonts\/NotoSansSC-(Bold|Regular)-\d+\.pf2$/.test(f),
           ),
-        );
+        ).toBe(true);
       }
     },
   );
-
   it("never smuggles auto-boot control entries into shipped presets", () => {
     for (const edition of ["open", "archive"] as const)
       for (const kind of PACKAGE_KINDS) {
         const preset = buildPreset(kind, edition);
         expect(Object.keys(preset)).toEqual(["theme"]);
         expect(JSON.stringify(preset)).not.toContain("VTOY_MENU_TIMEOUT");
-        expect(packageZipName(kind, edition)).toMatch(/-ventoy-v2\.0\.0\.zip$/);
+        expect(packageZipName(kind, edition)).toBe(
+          `${kind === "dual" ? "dual-responsive" : kind === "single-rhodes" ? "rhodes-prts" : "endfield-signal"}${edition === "open" ? "-open" : ""}-ventoy-v${PACKAGE_VERSION}.zip`,
+        );
       }
   });
 });
-
 describe("deterministic ZIP writer", () => {
   it("produces identical bytes independent of insertion order and round-trips binary payloads", () => {
     const a = new Map([

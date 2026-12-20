@@ -3,7 +3,11 @@ import path from "node:path";
 import sharp from "sharp";
 import type { Edition, ThemeLayout, ThemeSpec } from "../core/types";
 import type { CustomArtwork } from "./custom-art";
-import { type SignalFieldGeometry, signalFieldGeometry } from "./geometry";
+import {
+  type SignalFieldPlan,
+  signalFieldBoundaryX,
+  signalFieldPlan,
+} from "./signal-field-geometry";
 import { rasterize } from "./svg";
 import type { RenderedTheme } from "./types";
 
@@ -124,7 +128,11 @@ const svgAt = (w: number, h: number, defs: string, body: string): string =>
   w +
   '" height="' +
   h +
-  '" viewBox="0 0 1920 1080"><defs>' +
+  '" viewBox="0 0 ' +
+  w +
+  " " +
+  h +
+  '"><defs>' +
   defs +
   "</defs>" +
   body +
@@ -165,32 +173,35 @@ const arcPath = (
   );
 };
 
+interface Halo {
+  dx: number;
+  dy: number;
+  rx: number;
+  ry: number;
+  color: string;
+  a: number;
+}
 interface Stage {
   colors: [string, string, string];
-  halos: Array<{
-    cx: number;
-    cy: number;
-    rx: number;
-    ry: number;
-    color: string;
-    a: number;
-  }>;
+  halos: Halo[];
 }
+// Halo offsets are authored around the reference emblem centre (1494, 505) with
+// a 320 px disc; the renderer scales them by the responsive disc radius.
 const STAGE: Record<"open" | "archive", Stage> = {
   open: {
     colors: ["#101D1D", "#15302E", "#091214"],
     halos: [
-      { cx: 1500, cy: 510, rx: 500, ry: 470, color: "#FFE35F", a: 0.17 },
-      { cx: 1490, cy: 550, rx: 440, ry: 420, color: "#26D8C4", a: 0.24 },
-      { cx: 1520, cy: 400, rx: 290, ry: 280, color: "#FFF2BD", a: 0.11 },
+      { dx: 6, dy: 5, rx: 500, ry: 470, color: "#FFE35F", a: 0.17 },
+      { dx: -4, dy: 45, rx: 440, ry: 420, color: "#26D8C4", a: 0.24 },
+      { dx: 26, dy: -105, rx: 290, ry: 280, color: "#FFF2BD", a: 0.11 },
     ],
   },
   archive: {
     colors: ["#10191B", "#172D2E", "#091113"],
     halos: [
-      { cx: 1500, cy: 500, rx: 500, ry: 460, color: "#FFE35F", a: 0.17 },
-      { cx: 1480, cy: 580, rx: 430, ry: 380, color: "#37CBE0", a: 0.25 },
-      { cx: 1540, cy: 350, rx: 260, ry: 280, color: "#FFF0C7", a: 0.16 },
+      { dx: 6, dy: -5, rx: 500, ry: 460, color: "#FFE35F", a: 0.17 },
+      { dx: -14, dy: 75, rx: 430, ry: 380, color: "#37CBE0", a: 0.25 },
+      { dx: 46, dy: -155, rx: 260, ry: 280, color: "#FFF0C7", a: 0.16 },
     ],
   },
 };
@@ -428,15 +439,16 @@ function openEmblem(cx: number, cy: number, radius: number): string {
 }
 
 async function signalBackground(
-  layout: ThemeLayout,
+  plan: SignalFieldPlan,
   edition: Edition,
   custom?: CustomArtwork,
 ): Promise<Buffer> {
-  // Compose on the 1080p design grid for both layouts; rasterisation scales the finished vector.
-  const W = 1920,
-    H = 1080,
-    c = STAGE[edition === "open" ? "open" : "archive"];
-  const [bt, bb, kw] = [1162, 960, 18];
+  const W = plan.width,
+    H = plan.height,
+    s = plan.s,
+    kx = plan.kx;
+  const c = STAGE[edition === "open" ? "open" : "archive"];
+  const { top: bt, bottom: bb, keyway: kw } = plan.boundary;
   const paperPoly: Array<[number, number]> = [
     [0, 0],
     [bt, 0],
@@ -455,6 +467,17 @@ async function signalBackground(
     [bb + kw, H],
     [bb, H],
   ];
+  const sx0 = bb + kw;
+  const E = plan.emblem;
+  const ek = E.radius / 320;
+  const halos = c.halos.map((h) => ({
+    cx: E.cx + h.dx * ek,
+    cy: E.cy + h.dy * ek,
+    rx: h.rx * ek,
+    ry: h.ry * ek,
+    color: h.color,
+    a: h.a,
+  }));
   const defs: string[] = [];
   defs.push(
     '<linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F5EE"/><stop offset="0.55" stop-color="#E9ECE4"/><stop offset="1" stop-color="#DCE1D8"/></linearGradient>',
@@ -475,7 +498,17 @@ async function signalBackground(
       '"/></linearGradient>',
   );
   defs.push(
-    '<pattern id="sdots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="1.35" fill="#A9C8C0" opacity="0.17"/></pattern>',
+    '<pattern id="sdots" width="' +
+      n(22 * s) +
+      '" height="' +
+      n(22 * s) +
+      '" patternUnits="userSpaceOnUse"><circle cx="' +
+      n(11 * s) +
+      '" cy="' +
+      n(11 * s) +
+      '" r="' +
+      n(Math.max(0.5, 1.35 * s)) +
+      '" fill="#A9C8C0" opacity="0.17"/></pattern>',
   );
   defs.push(
     '<clipPath id="paperClip"><polygon points="' +
@@ -496,7 +529,7 @@ async function signalBackground(
   defs.push(
     '<radialGradient id="vignette"><stop offset="0" stop-color="#04080A" stop-opacity="0"/><stop offset="0.62" stop-color="#04080A" stop-opacity="0"/><stop offset="1" stop-color="#04080A" stop-opacity="0.5"/></radialGradient>',
   );
-  c.halos.forEach((h, i) => {
+  halos.forEach((h, i) => {
     defs.push(
       '<radialGradient id="halo' +
         i +
@@ -517,39 +550,36 @@ async function signalBackground(
     '<radialGradient id="tealDisc" cx="34%" cy="24%" r="92%"><stop offset="0" stop-color="#5FE8D8"/><stop offset="0.43" stop-color="#1FB7AD"/><stop offset="1" stop-color="#0A6262"/></radialGradient>',
   );
   defs.push(
-    '<pattern id="dialLines" width="100%" height="9" patternUnits="userSpaceOnUse"><rect width="100%" height="1.2" fill="#111815" opacity="0.12"/></pattern>',
+    '<pattern id="dialLines" width="2400" height="9" patternUnits="userSpaceOnUse"><rect width="2400" height="1.2" fill="#111815" opacity="0.12"/></pattern>',
   );
-  const emblemX = 1494,
-    emblemY = 505,
-    emblemR = 320;
+  // The emblem is authored around (1494, 505) with r=320 and drawn through a
+  // scale transform, so this clip lives in the emblem's local coordinate space.
   defs.push(
-    '<clipPath id="discClip"><circle cx="' +
-      emblemX +
-      '" cy="' +
-      emblemY +
-      '" r="' +
-      emblemR +
-      '"/></clipPath>',
+    '<clipPath id="discClip"><circle cx="1494" cy="505" r="320"/></clipPath>',
   );
   const b: string[] = [];
   b.push(R(0, 0, W, H, "url(#paper)"));
   let gl = "",
     gm = "";
-  for (let x = 0; x <= 1368; x += 36) gl += `M ${x} 0 V ${H} `;
-  for (let y = 0; y <= H; y += 36) gl += `M 0 ${y} H 1368 `;
-  for (let x = 0; x <= 1368; x += 180) gm += `M ${x} 0 V ${H} `;
-  for (let y = 0; y <= H; y += 180) gm += `M 0 ${y} H 1368 `;
+  for (let x = 0; x <= W + 0.01; x += 36 * s)
+    gl += "M " + n(x) + " 0 V " + n(H) + " ";
+  for (let y = 0; y <= H + 0.01; y += 36 * s)
+    gl += "M 0 " + n(y) + " H " + n(W) + " ";
+  for (let x = 0; x <= W + 0.01; x += 180 * s)
+    gm += "M " + n(x) + " 0 V " + n(H) + " ";
+  for (let y = 0; y <= H + 0.01; y += 180 * s)
+    gm += "M 0 " + n(y) + " H " + n(W) + " ";
   let ruler = "";
   for (let i = 0; i <= 22; i++) {
-    const yy = 320 + i * 24,
+    const yy = s * (320 + i * 24),
       major = i % 4 === 0;
     ruler += LINE(
-      50,
+      50 * s,
       yy,
-      major ? 68 : 60,
+      (major ? 68 : 60) * s,
       yy,
       "#17231D",
-      major ? 1.1 : 0.9,
+      Math.max(0.5, (major ? 1.1 : 0.9) * s),
       major ? 0.3 : 0.19,
     );
   }
@@ -563,42 +593,61 @@ async function signalBackground(
   b.push(
     '<path d="' +
       gl +
-      '" fill="none" stroke="#26332C" stroke-opacity="0.10" stroke-width="0.8"/><path d="' +
+      '" fill="none" stroke="#26332C" stroke-opacity="0.10" stroke-width="' +
+      n(Math.max(0.5, 0.8 * s)) +
+      '"/><path d="' +
       gm +
-      '" fill="none" stroke="#26332C" stroke-opacity="0.055" stroke-width="1"/>' +
+      '" fill="none" stroke="#26332C" stroke-opacity="0.055" stroke-width="' +
+      n(Math.max(0.5, 1 * s)) +
+      '"/>' +
       ruler +
-      '<path d="M 70 314 V 862" fill="none" stroke="#17231D" stroke-opacity="0.18" stroke-width="1"/></g>',
+      '<path d="M ' +
+      n(70 * s) +
+      " " +
+      n(314 * s) +
+      " V " +
+      n(862 * s) +
+      '" fill="none" stroke="#17231D" stroke-opacity="0.18" stroke-width="' +
+      n(Math.max(0.5, s)) +
+      '"/></g>',
   );
-  b.push(`<polygon points="${P(bandPoly)}" fill="url(#keyway)"/>`);
-  b.push(LINE(bt + 1, 0, bb + 1, H, "#FFFB9C", 1.3, 0.68));
+  b.push('<polygon points="' + P(bandPoly) + '" fill="url(#keyway)"/>');
+  b.push(LINE(bt + s, 0, bb + s, H, "#FFFB9C", Math.max(0.7, 1.3 * s), 0.68));
   b.push(
     '<polygon points="' +
       P(stagePoly) +
-      '" fill="url(#stage)"/><g clip-path="url(#stageClip)"><rect x="900" y="0" width="1020" height="1080" fill="url(#sdots)"/>',
+      '" fill="url(#stage)"/><g clip-path="url(#stageClip)"><rect x="' +
+      sx0 +
+      '" y="0" width="' +
+      (W - sx0) +
+      '" height="' +
+      H +
+      '" fill="url(#sdots)"/>',
   );
-  c.halos.forEach((h, i) => {
+  halos.forEach((h, i) => {
     b.push(
       '<ellipse cx="' +
-        h.cx +
+        n(h.cx) +
         '" cy="' +
-        h.cy +
+        n(h.cy) +
         '" rx="' +
-        h.rx +
+        n(h.rx) +
         '" ry="' +
-        h.ry +
+        n(h.ry) +
         '" fill="url(#halo' +
         i +
         ')"/>',
     );
   });
-  for (let i = 0; i < 16; i++) {
-    const yy = 62 + i * 62,
-      xx = bt + kw - (bt - bb) * (yy / H);
+  for (let i = 0; ; i++) {
+    const yy = s * (62 + i * 62);
+    if (yy >= H - 30 * s) break;
+    const xx = bt + kw - (bt - bb) * (yy / H);
     b.push(
       LINE(
-        xx + 8,
+        xx + 8 * s,
         yy,
-        xx + (i % 4 === 0 ? 26 : 18),
+        xx + (i % 4 === 0 ? 26 : 18) * s,
         yy,
         "#FFE900",
         1,
@@ -607,46 +656,83 @@ async function signalBackground(
     );
   }
   b.push("</g>");
-  const [rcx, rcy, rr] =
-    edition === "open" ? [emblemX, emblemY, 365] : [1325, 495, 392];
+  const ring =
+    edition === "open"
+      ? { cx: E.cx, cy: E.cy, r: E.ring }
+      : {
+          cx: plan.archiveRing.cx,
+          cy: plan.archiveRing.cy,
+          r: plan.archiveRing.radius,
+        };
+  const q = ring.r / 365;
   b.push(
     '<g fill="none">' +
       C(
-        rcx,
-        rcy,
-        rr,
+        ring.cx,
+        ring.cy,
+        ring.r,
         "none",
-        'stroke="#EFF6E9" stroke-opacity="0.12" stroke-width="1.2"',
+        'stroke="#EFF6E9" stroke-opacity="0.12" stroke-width="' +
+          n(Math.max(0.6, 1.2 * q)) +
+          '"',
       ) +
       C(
-        rcx,
-        rcy,
-        rr - 20,
+        ring.cx,
+        ring.cy,
+        ring.r - 20 * q,
         "none",
-        'stroke="#EFF6E9" stroke-opacity="0.16" stroke-width="1.1" stroke-dasharray="1.5 8.5"',
+        'stroke="#EFF6E9" stroke-opacity="0.16" stroke-width="' +
+          n(Math.max(0.5, 1.1 * q)) +
+          '" stroke-dasharray="' +
+          n(1.5 * q) +
+          " " +
+          n(8.5 * q) +
+          '"',
       ) +
       "</g>",
   );
   for (let i = 0; i < 72; i++) {
     const ang = i * 5,
       major = i % 6 === 0;
-    const [x1, y1] = polar(rcx, rcy, rr + 2, ang),
-      [x2, y2] = polar(rcx, rcy, rr + (major ? 13 : 6), ang);
+    const [x1, y1] = polar(ring.cx, ring.cy, ring.r + 2 * q, ang),
+      [x2, y2] = polar(ring.cx, ring.cy, ring.r + (major ? 13 : 6) * q, ang);
     b.push(
-      LINE(x1, y1, x2, y2, "#EFF6E9", major ? 1.25 : 0.85, major ? 0.34 : 0.18),
+      LINE(
+        x1,
+        y1,
+        x2,
+        y2,
+        "#EFF6E9",
+        Math.max(0.5, (major ? 1.25 : 0.85) * q),
+        major ? 0.34 : 0.18,
+      ),
     );
   }
   b.push(
     '<path d="' +
-      arcPath(rcx, rcy, rr, 155, 274) +
-      '" fill="none" stroke="#FFE900" stroke-width="2.1" opacity="0.72" stroke-linecap="round"/><path d="' +
-      arcPath(rcx, rcy, rr, 127, 155) +
-      '" fill="none" stroke="#FFE900" stroke-width="3.4" opacity="0.9" stroke-linecap="round"/>',
+      arcPath(ring.cx, ring.cy, ring.r, 155, 274) +
+      '" fill="none" stroke="#FFE900" stroke-width="' +
+      n(Math.max(1, 2.1 * q)) +
+      '" opacity="0.72" stroke-linecap="round"/><path d="' +
+      arcPath(ring.cx, ring.cy, ring.r, 127, 155) +
+      '" fill="none" stroke="#FFE900" stroke-width="' +
+      n(Math.max(1, 3.4 * q)) +
+      '" opacity="0.9" stroke-linecap="round"/>',
   );
   if (edition === "open") {
     b.push('<g clip-path="url(#stageClip)">');
-    b.push(C(emblemX, emblemY, emblemR, "url(#tealDisc)"));
-    b.push(openEmblem(emblemX, emblemY, emblemR));
+    b.push(C(E.cx, E.cy, E.radius, "url(#tealDisc)"));
+    b.push(
+      '<g transform="translate(' +
+        E.cx +
+        " " +
+        E.cy +
+        ") scale(" +
+        ek.toFixed(5) +
+        ') translate(-1494 -505)">' +
+        openEmblem(1494, 505, 320) +
+        "</g>",
+    );
     b.push("</g>");
   } else if (edition === "archive") {
     const file = path.join(
@@ -656,9 +742,10 @@ async function signalBackground(
     );
     const art = await readFile(file);
     // The archive slot accepts a transparent character illustration. It is clipped by the carbon stage.
-    const artH = 1070,
+    const artH = Math.round(1070 * s),
       artW = Math.round((artH * 1680) / 1623),
-      ax = 950,
+      artCx = Math.round((signalFieldBoundaryX(plan, E.cy) + kw + W) / 2) + 1,
+      ax = artCx - Math.floor(artW / 2),
       ay = 0;
     b.push(
       '<image x="' +
@@ -676,20 +763,43 @@ async function signalBackground(
   } else {
     if (!custom) throw new Error("Custom edition needs an artwork image.");
     if (custom.transparent) {
+      // Alpha cut-out: scale inside the stage, never crop the subject. The
+      // opening is the usable stage at half height; the box is capped at 80%
+      // of that span so the disk/ring has room to breathe.
+      const cyA = Math.round(H * 0.5);
+      const usableA = W - (signalFieldBoundaryX(plan, cyA) + kw);
+      const boxW = Math.round(usableA * 0.8);
+      const boxH = Math.round(H * 0.92);
+      const k = Math.min(
+        boxW / Math.max(1, custom.width),
+        boxH / Math.max(1, custom.height),
+      );
+      const aw = Math.max(1, Math.round(custom.width * k));
+      const ah = Math.max(1, Math.round(custom.height * k));
+      const y0 = Math.round((H - ah) * 0.48);
+      const centerX = (signalFieldBoundaryX(plan, cyA) + kw + W) / 2;
+      let x0 = Math.round(centerX - aw / 2);
+      const minX = Math.ceil(
+        signalFieldBoundaryX(plan, y0) + kw + Math.max(3, 4 * s),
+      );
+      if (x0 < minX) x0 = minX;
+      if (x0 + aw > W - 4) x0 = Math.max(0, W - 4 - aw);
       const resized = await sharp(custom.data)
         .rotate()
         .resize({
-          width: 900,
-          height: 1000,
+          width: aw,
+          height: ah,
           fit: "inside",
           withoutEnlargement: false,
           kernel: "lanczos3",
         })
         .png()
         .toBuffer();
-      const m = await sharp(resized).metadata();
-      const aw = m.width ?? 900,
-        ah = m.height ?? 1000;
+      const meta = await sharp(resized).metadata();
+      const rw = meta.width ?? aw,
+        rh = meta.height ?? ah;
+      const left = Math.round(x0 + (aw - rw) / 2);
+      const top = Math.round(y0 + (ah - rh) / 2);
       const canvas = await sharp({
         create: {
           width: W,
@@ -698,13 +808,7 @@ async function signalBackground(
           background: { r: 0, g: 0, b: 0, alpha: 0 },
         },
       })
-        .composite([
-          {
-            input: resized,
-            left: Math.round(1485 - aw / 2),
-            top: Math.round((H - ah) * 0.47),
-          },
-        ])
+        .composite([{ input: resized, left, top }])
         .png()
         .toBuffer();
       b.push(
@@ -718,9 +822,11 @@ async function signalBackground(
       );
     } else {
       // Opaque upload: fill the cut carbon stage as a poster plate; the stage polygon does the shaping.
+      const boxX = Math.round(bb + kw - 78 * s);
+      const boxW = W - boxX;
       const photo = await sharp(custom.data)
         .rotate()
-        .resize(1020, H, {
+        .resize(boxW, H, {
           fit: "cover",
           position: sharp.strategy.attention,
           kernel: "lanczos3",
@@ -730,7 +836,11 @@ async function signalBackground(
         .png()
         .toBuffer();
       b.push(
-        '<image x="900" y="0" width="1020" height="' +
+        '<image x="' +
+          boxX +
+          '" y="0" width="' +
+          boxW +
+          '" height="' +
           H +
           '" href="data:image/png;base64,' +
           photo.toString("base64") +
@@ -738,72 +848,104 @@ async function signalBackground(
       );
     }
   }
+  const fadeX = bb + kw - Math.round(78 * s),
+    fadeW = W - fadeX;
   b.push('<g clip-path="url(#stageClip)">');
   b.push(
-    R(900, 0, 1020, 150, "url(#topFade)") +
-      R(900, 740, 1020, 340, "url(#botFade)"),
+    R(fadeX, 0, fadeW, Math.round(150 * s), "url(#topFade)") +
+      R(
+        fadeX,
+        Math.round(740 * s),
+        fadeW,
+        Math.round(340 * s),
+        "url(#botFade)",
+      ),
   );
   b.push(
-    '<ellipse cx="1760" cy="1016" rx="470" ry="190" fill="url(#capScrim)"/>' +
-      R(900, 0, 1020, H, "url(#vignette)") +
+    '<ellipse cx="' +
+      n(W - 160 * s * kx) +
+      '" cy="' +
+      n(H - 64 * s) +
+      '" rx="' +
+      n(470 * s * kx) +
+      '" ry="' +
+      n(190 * s) +
+      '" fill="url(#capScrim)"/>' +
+      R(fadeX, 0, fadeW, H, "url(#vignette)") +
       LINE(bt + kw, 0, bb + kw, H, "#FFE900", 1, 0.32) +
       "</g>",
   );
-  b.push(R(76, 60, 505, 38, "#FFEA00") + R(94, 74, 10, 10, "#111815"));
+  const tg = plan.tag,
+    ti = plan.title,
+    sb = plan.sub,
+    hs = plan.hotkeySquare,
+    ch = plan.chip,
+    pl = plan.plate;
   b.push(
-    T(116, 87, "ENDFIELD INDUSTRIES   //   FIELD TERMINAL", 16.5, "#0D1311", {
-      weight: 700,
-      spacing: 2.25,
-    }),
+    R(tg.x, tg.y, tg.w, tg.h, "#FFEA00") +
+      R(tg.markX, tg.markY, tg.markSize, tg.markSize, "#111815"),
   );
   b.push(
-    T(73, 232, "ENDFIELD", 154, "#111815", {
+    T(
+      tg.textX,
+      tg.textY,
+      "ENDFIELD INDUSTRIES   //   FIELD TERMINAL",
+      tg.fontPx,
+      "#0D1311",
+      { weight: 700, spacing: tg.spacing },
+    ),
+  );
+  b.push(
+    T(ti.x, ti.y, "ENDFIELD", ti.fontPx, "#111815", {
       family: "Archivo Black",
       weight: 400,
-      spacing: -3,
+      spacing: ti.spacing,
     }),
   );
   b.push(
-    T(82, 305, "协议终端", 58, "#141B18", { weight: 700, spacing: 1.4 }) +
-      R(367, 275, 7, 31, "#FFEA00"),
+    T(sb.x, sb.y, "协议终端", sb.fontPx, "#141B18", {
+      weight: 700,
+      spacing: sb.spacing,
+    }) + R(sb.barX, sb.barY, sb.barW, sb.barH, "#FFEA00"),
   );
   b.push(
-    T(394, 301, "PROTOCOL", 34, "#18211D", {
+    T(sb.protoX, sb.protoY, "PROTOCOL", sb.protoFontPx, "#18211D", {
       family: "Rajdhani",
       weight: 600,
-      spacing: 3,
+      spacing: sb.protoSpacing,
     }) +
-      T(394 + 186, 301, "TERMINAL", 34, "#5F6D64", {
+      T(sb.terminalX, sb.protoY, "TERMINAL", sb.protoFontPx, "#5F6D64", {
         family: "Rajdhani",
         weight: 500,
-        spacing: 3,
+        spacing: sb.protoSpacing,
       }),
   );
-  b.push(R(82, 1002, 9, 9, "#FFEA00"));
-  const chip = { x: 1206, y: 52, w: 326, h: 30 };
+  b.push(R(hs.x, hs.y, hs.size, hs.size, "#FFEA00"));
   const chipPath =
     "M " +
-    chip.x +
+    n(ch.x) +
     " " +
-    (chip.y + 10) +
+    n(ch.y + ch.chamfer) +
     " L " +
-    (chip.x + 10) +
+    n(ch.x + ch.chamfer) +
     " " +
-    chip.y +
+    n(ch.y) +
     " H " +
-    (chip.x + chip.w) +
+    n(ch.x + ch.w) +
     " V " +
-    (chip.y + chip.h) +
+    n(ch.y + ch.h) +
     " H " +
-    chip.x +
+    n(ch.x) +
     " Z";
   b.push(
     '<path d="' +
       chipPath +
       '" fill="#0B1214" opacity="0.62"/><path d="' +
       chipPath +
-      '" fill="none" stroke="#DCE7DB" stroke-opacity="0.22" stroke-width="0.9"/>' +
-      R(1223, 60, 4, 14, "#FFE900"),
+      '" fill="none" stroke="#DCE7DB" stroke-opacity="0.22" stroke-width="' +
+      n(Math.max(0.6, 0.9 * s)) +
+      '"/>' +
+      R(ch.markX, ch.markY, ch.markW, ch.markH, "#FFE900"),
   );
   const plate =
     edition === "open"
@@ -818,25 +960,40 @@ async function signalBackground(
         ? "ARCHIVE RECORD"
         : "CUSTOM RECORD";
   b.push(
-    T(1237, 72.2, `SIGNAL FIELD  //  ${plate}`, 13.5, "#E6EEE3", {
+    T(ch.textX, ch.textY, "SIGNAL FIELD  //  " + plate, ch.fontPx, "#E6EEE3", {
       family: "IBM Plex Mono",
       weight: 500,
-      spacing: 1.6,
+      spacing: ch.spacing,
       opacity: 0.9,
     }),
   );
+  const rec = plan.record;
   b.push(
-    T(1876, 987, `SIGNAL ARCHIVE  //  ${record}`, 12.5, "#DCE6DB", {
-      family: "IBM Plex Mono",
-      weight: 500,
-      spacing: 1.7,
-      anchor: "end",
-      opacity: 0.78,
-    }),
+    T(
+      rec.rightX,
+      rec.y,
+      "SIGNAL ARCHIVE  //  " + record,
+      rec.fontPx,
+      "#DCE6DB",
+      {
+        family: "IBM Plex Mono",
+        weight: 500,
+        spacing: rec.spacing,
+        anchor: "end",
+        opacity: 0.78,
+      },
+    ),
   );
   b.push(
-    LINE(1586, 1004, 1876, 1004, "#E8F0E6", 1, 0.28) +
-      R(1578, 1000, 7, 7, "#FFE900"),
+    LINE(
+      rec.lineX1,
+      rec.lineY,
+      rec.lineX2,
+      rec.lineY,
+      "#E8F0E6",
+      Math.max(0.6, s),
+      0.28,
+    ) + R(rec.squareX, rec.squareY, rec.squareSize, rec.squareSize, "#FFE900"),
   );
   const plateNo =
     edition === "open" ? "00" : edition === "archive" ? "01" : "--";
@@ -847,29 +1004,26 @@ async function signalBackground(
         ? "/ ARCHIVE"
         : "/ CUSTOM";
   b.push(
-    T(1876, 1052, plateNo, 46, "#FFEA00", {
+    T(pl.noX, pl.noY, plateNo, pl.noFontPx, "#FFEA00", {
       family: "Archivo Black",
       weight: 400,
       anchor: "end",
       spacing: 0,
     }) +
-      T(1802, 1050, plateLabel, 20, "#DCE6DB", {
+      T(pl.labelX, pl.labelY, plateLabel, pl.labelFontPx, "#DCE6DB", {
         family: "Rajdhani",
         weight: 600,
         anchor: "end",
-        spacing: 1.0,
+        spacing: pl.labelSpacing,
         opacity: 0.62,
       }),
   );
-  return sharp(
-    rasterize(svgAt(layout.width, layout.height, defs.join(""), b.join(""))),
-  )
+  return sharp(rasterize(svgAt(W, H, defs.join(""), b.join(""))))
     .removeAlpha()
     .png({ compressionLevel: 9, adaptiveFiltering: true })
     .toBuffer();
 }
-
-function itemMasterSvg(g: SignalFieldGeometry): string {
+function itemMasterSvg(plan: SignalFieldPlan): string {
   const pts = "0,0 742,0 762,20 762,78 754,86 0,86";
   const defs =
     '<linearGradient id="ifill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B3530"/><stop offset="0.38" stop-color="#202A25"/><stop offset="0.8" stop-color="#171F1B"/><stop offset="1" stop-color="#111814"/></linearGradient><linearGradient id="ishine" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#E8F2E5" stop-opacity="0.0"/><stop offset="0.5" stop-color="#E8F2E5" stop-opacity="0.055"/><stop offset="1" stop-color="#E8F2E5" stop-opacity="0"/></linearGradient><linearGradient id="ibar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1F5E9"/><stop offset="1" stop-color="#A2B3A7"/></linearGradient><clipPath id="iclip"><polygon points="' +
@@ -889,17 +1043,17 @@ function itemMasterSvg(g: SignalFieldGeometry): string {
     '" fill="none" stroke="#4A5A50" stroke-width="1.1" stroke-linejoin="round"/><path d="M 1 1.2 H 741.2" fill="none" stroke="#DDE8DC" stroke-width="1" opacity="0.28"/><path d="M 0.8 84.6 H 753.4" fill="none" stroke="#070C0A" stroke-width="1.2" opacity="0.6"/>';
   return (
     '<svg xmlns="http://www.w3.org/2000/svg" width="' +
-    g.colW +
+    plan.colW +
     '" height="' +
-    g.rowH +
-    '" viewBox="0 0 766 86"><defs>' +
+    plan.menu.itemHeight +
+    '" viewBox="0 0 766 86" preserveAspectRatio="none"><defs>' +
     defs +
     "</defs>" +
     s +
     "</svg>"
   );
 }
-function selectMasterSvg(g: SignalFieldGeometry): string {
+function selectMasterSvg(plan: SignalFieldPlan): string {
   const pts = "0,0 726,0 764,43 726,86 0,86";
   const defs =
     '<linearGradient id="sfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF500"/><stop offset="0.5" stop-color="#FFE900"/><stop offset="1" stop-color="#EFD000"/></linearGradient><linearGradient id="stip" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD900" stop-opacity="0"/><stop offset="1" stop-color="#D9B300" stop-opacity="0.42"/></linearGradient><clipPath id="sclip"><polygon points="' +
@@ -917,23 +1071,36 @@ function selectMasterSvg(g: SignalFieldGeometry): string {
     '" fill="none" stroke="#FFF68B" stroke-width="1.2" stroke-linejoin="round"/><path d="M 20 20 L 28 20 L 19 66 L 11 66 Z" fill="#101511"/><path d="M 1.2 84.6 H 726" fill="none" stroke="#BFA800" stroke-width="1.2" opacity="0.5"/>';
   return (
     '<svg xmlns="http://www.w3.org/2000/svg" width="' +
-    g.colW +
+    plan.colW +
     '" height="' +
-    g.rowH +
-    '" viewBox="0 0 766 86"><defs>' +
+    plan.menu.itemHeight +
+    '" viewBox="0 0 766 86" preserveAspectRatio="none"><defs>' +
     defs +
     "</defs>" +
     s +
     "</svg>"
   );
 }
-function terminalMasterSvg(g: SignalFieldGeometry): string {
-  const tw = Math.round(g.terminal.width),
-    th = Math.round(g.terminal.height);
+function terminalMasterSvg(plan: SignalFieldPlan): string {
+  const tw = Math.round(plan.terminal.width),
+    th = Math.round(plan.terminal.height);
+  // The console header is decorative: lift its viewBox font size on compact
+  // screens so it stays above ~10 px on the rendered terminal box.
+  const tf = Math.max(13, (10 * 920) / th),
+    ts = Math.max(1.7, (0.7 * 920) / th),
+    ef = Math.max(12, (9.5 * 920) / th);
   let s =
     '<rect x="2" y="2" width="1342" height="916" rx="25" fill="url(#tfill)"/><rect x="2" y="2" width="1342" height="916" rx="25" fill="none" stroke="#FFE900" stroke-width="2.2"/><rect x="7" y="7" width="1332" height="906" rx="21" fill="none" stroke="#EFF6E9" stroke-width="0.8" opacity="0.10"/><rect x="16" y="12" width="8" height="8" fill="#FFE900"/>';
   s +=
-    '<text x="40" y="23" font-family="IBM Plex Mono" font-size="13" font-weight="500" fill="#DCE7DB" letter-spacing="1.7" opacity="0.72">ENDFIELD // FIELD CONSOLE</text><text x="1306" y="23" font-family="IBM Plex Mono" font-size="12" font-weight="500" fill="#DCE7DB" letter-spacing="1.5" opacity="0.42" text-anchor="end">ESC = RETURN</text><path d="M 16 884 H 1330" fill="none" stroke="#FFE900" stroke-opacity="0.24" stroke-width="1"/><rect x="16" y="893" width="34" height="4" fill="#FFE900" opacity="0.7"/><rect x="56" y="893" width="8" height="4" fill="#FFE900" opacity="0.38"/><rect x="70" y="893" width="8" height="4" fill="#FFE900" opacity="0.2"/>';
+    '<text x="40" y="23" font-family="IBM Plex Mono" font-size="' +
+    n(tf) +
+    '" font-weight="500" fill="#DCE7DB" letter-spacing="' +
+    n(ts) +
+    '" opacity="0.72">ENDFIELD // FIELD CONSOLE</text><text x="1306" y="23" font-family="IBM Plex Mono" font-size="' +
+    n(ef) +
+    '" font-weight="500" fill="#DCE7DB" letter-spacing="' +
+    n(ts) +
+    '" opacity="0.42" text-anchor="end">ESC = RETURN</text><path d="M 16 884 H 1330" fill="none" stroke="#FFE900" stroke-opacity="0.24" stroke-width="1"/><rect x="16" y="893" width="34" height="4" fill="#FFE900" opacity="0.7"/><rect x="56" y="893" width="8" height="4" fill="#FFE900" opacity="0.38"/><rect x="70" y="893" width="8" height="4" fill="#FFE900" opacity="0.2"/>';
   const defs =
     '<linearGradient id="tfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B2527"/><stop offset="0.4" stop-color="#121A1C"/><stop offset="1" stop-color="#0A1012"/></linearGradient>';
   return (
@@ -941,7 +1108,7 @@ function terminalMasterSvg(g: SignalFieldGeometry): string {
     tw +
     '" height="' +
     th +
-    '" viewBox="0 0 1346 920"><defs>' +
+    '" viewBox="0 0 1346 920" preserveAspectRatio="none"><defs>' +
     defs +
     "</defs>" +
     s +
@@ -950,14 +1117,12 @@ function terminalMasterSvg(g: SignalFieldGeometry): string {
 }
 
 async function signalAssets(
-  g: SignalFieldGeometry,
+  plan: SignalFieldPlan,
 ): Promise<Map<string, Buffer>> {
   const a = new Map<string, Buffer>();
   const cut = async (
     prefix: string,
     svg: string,
-    fullW: number,
-    fullH: number,
     w: number,
     h: number,
     l: number,
@@ -983,53 +1148,46 @@ async function signalAssets(
     ];
     for (const [name, left, top, width, height] of parts)
       a.set(
-        `${prefix}_${name}.png`,
+        prefix + "_" + name + ".png",
         await sharp(png)
           .extract({ left, top, width, height })
           .png({ compressionLevel: 9, adaptiveFiltering: true })
           .toBuffer(),
       );
-    void fullW;
-    void fullH;
   };
+  const border = plan.cardBorder;
   await cut(
     "item",
-    itemMasterSvg(g),
-    766,
-    86,
-    g.colW,
-    g.rowH,
-    g.cardBorder.left,
-    g.cardBorder.right,
-    g.cardBorder.top,
-    g.cardBorder.bottom,
+    itemMasterSvg(plan),
+    plan.colW,
+    plan.menu.itemHeight,
+    border.left,
+    border.right,
+    border.top,
+    border.bottom,
   );
   await cut(
     "select",
-    selectMasterSvg(g),
-    766,
-    86,
-    g.colW,
-    g.rowH,
-    g.cardBorder.left,
-    g.cardBorder.right,
-    g.cardBorder.top,
-    g.cardBorder.bottom,
+    selectMasterSvg(plan),
+    plan.colW,
+    plan.menu.itemHeight,
+    border.left,
+    border.right,
+    border.top,
+    border.bottom,
   );
-  const tb = Math.round((30 * g.height) / 1080);
+  const tb = plan.terminalBorder;
   await cut(
     "terminal_box",
-    terminalMasterSvg(g),
-    1346,
-    920,
-    g.terminal.width,
-    g.terminal.height,
+    terminalMasterSvg(plan),
+    plan.terminal.width,
+    plan.terminal.height,
     tb,
     tb,
     tb,
     tb,
   );
-  const sw = g.scrollbarWidth,
+  const sw = plan.scrollbarWidth,
     sh = Math.round((80 * sw) / 10),
     nH = Math.round((5 * sw) / 10),
     cH = Math.round((4 * sw) / 10),
@@ -1080,7 +1238,7 @@ async function signalAssets(
   })
     .png()
     .toBuffer();
-  for (const name of NINE) a.set(`menu_${name}.png`, pixel);
+  for (const name of NINE) a.set("menu_" + name + ".png", pixel);
   return a;
 }
 const NINE = ["nw", "n", "ne", "w", "c", "e", "sw", "s", "se"] as const;
@@ -1092,9 +1250,9 @@ export async function renderSignalField(
   edition: Edition = "open",
   custom?: CustomArtwork,
 ): Promise<RenderedTheme> {
-  const g = signalFieldGeometry(layout.width, layout.height);
+  const plan = signalFieldPlan(layout.width, layout.height);
   return {
-    background: await signalBackground(layout, edition, custom),
-    assets: await signalAssets(g),
+    background: await signalBackground(plan, edition, custom),
+    assets: await signalAssets(plan),
   };
 }

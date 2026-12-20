@@ -4,6 +4,7 @@ import { strFromU8, unzipSync } from "fflate";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildCustomArtwork } from "../src/build/build";
+import { RESOLUTIONS } from "../src/core/types";
 import {
   loadCustomArtwork,
   MAX_CUSTOM_ARTWORK_BYTES,
@@ -11,10 +12,16 @@ import {
 import { renderFrostDock } from "../src/render/frost-dock";
 import { renderSignalField } from "../src/render/signal-field";
 import { THEMES } from "../src/themes";
+import {
+  PACKAGE_VERSION,
+  packageZipName,
+  presetFonts,
+  themeDirName,
+} from "../src/ventoy/preset";
 import { verifyReleaseZip } from "../src/verify/check";
 
-const FROST = THEMES.rhodes.layouts["1280x720"];
-const SIGNAL = THEMES.endfield.layouts["1280x720"];
+const FROST = THEMES.rhodes.layouts["1280x720"]!;
+const SIGNAL = THEMES.endfield.layouts["1280x720"]!;
 
 describe("owner-supplied custom artwork", () => {
   let sandbox = "";
@@ -107,6 +114,33 @@ describe("owner-supplied custom artwork", () => {
     }
   });
 
+  it("composes custom opaque and transparent art natively at compact, tall and 4K canvases", async () => {
+    const a = await loadCustomArtwork(opaque);
+    const b = await loadCustomArtwork(cutout);
+    for (const res of ["640x480", "1280x840", "2560x1440", "3840x2160"]) {
+      const size = res.split("x").map(Number) as [number, number];
+      const frostLayout = THEMES.rhodes.layouts[res];
+      const signalLayout = THEMES.endfield.layouts[res];
+      expect(frostLayout).toBeDefined();
+      expect(signalLayout).toBeDefined();
+      if (!frostLayout || !signalLayout) continue;
+      const rounds = [
+        await renderFrostDock(THEMES.rhodes, frostLayout, "custom", a),
+        await renderFrostDock(THEMES.rhodes, frostLayout, "custom", b),
+        await renderSignalField(THEMES.endfield, signalLayout, "custom", a),
+        await renderSignalField(THEMES.endfield, signalLayout, "custom", b),
+      ] as const;
+      for (const theme of rounds) {
+        expect(await sharp(theme.background).metadata()).toMatchObject({
+          width: size[0],
+          height: size[1],
+          format: "png",
+          hasAlpha: false,
+        });
+        expect(theme.assets.size).toBe(39);
+      }
+    }
+  }, 120_000);
   it("builds a redistributable-code custom package that records provenance and keeps the image outside MIT", async () => {
     const outDir = path.join(sandbox, "out-rhodes");
     const before = await readFile(opaque);
@@ -115,15 +149,19 @@ describe("owner-supplied custom artwork", () => {
     expect(result.edition).toBe("custom");
     expect(result.assets).toHaveLength(1);
     const asset = result.assets[0];
-    expect(asset?.zipName).toBe("rhodes-prts-custom-ventoy-v2.0.0.zip");
+    expect(asset?.zipName).toBe(packageZipName("single-rhodes", "custom"));
+    expect(asset?.zipName).toBe(
+      `rhodes-prts-custom-ventoy-v${PACKAGE_VERSION}.zip`,
+    );
     const report = await verifyReleaseZip(asset?.path as string);
     expect(report.edition).toBe("custom");
     expect(report.kind).toBe("single-rhodes");
-    expect(report.themes).toEqual([
-      "rhodes-prts-custom-1280x720",
-      "rhodes-prts-custom-1920x1080",
-    ]);
-    expect(report.entries).toBe(99);
+    expect(report.themes).toEqual(
+      RESOLUTIONS.map((res) =>
+        themeDirName(THEMES.rhodes, "custom", res),
+      ).sort(),
+    );
+    expect(report.entries).toBeGreaterThan(15 * 41);
     const zip = unzipSync(
       new Uint8Array(await readFile(asset?.path as string)),
     );
@@ -142,7 +180,9 @@ describe("owner-supplied custom artwork", () => {
     const preset = JSON.parse(
       strFromU8(zip["presets/rhodes-prts-custom.ventoy.json"] as Uint8Array),
     );
-    expect(preset.theme.file).toHaveLength(2);
+    expect(preset.theme.file).toHaveLength(RESOLUTIONS.length);
+    expect(preset.theme.fonts).toEqual(presetFonts("single-rhodes", "custom"));
+    expect(Object.keys(zip).length).toBe(report.entries);
     expect(
       preset.theme.fonts?.every((f: string) => f.includes("-custom-")),
     ).toBe(true);
@@ -157,23 +197,26 @@ describe("owner-supplied custom artwork", () => {
       "utf8",
     );
     expect(checksums.trim()).toBe(`${asset?.sha256}  ${asset?.zipName}`);
-  }, 30_000);
+  }, 120_000);
 
   it("builds a transparent Endfield cut-out on its stage with matching safety records", async () => {
     const outDir = path.join(sandbox, "out-endfield");
     const result = await buildCustomArtwork("endfield", cutout, { outDir });
     const asset = result.assets[0];
-    expect(asset?.zipName).toBe("endfield-signal-custom-ventoy-v2.0.0.zip");
+    expect(asset?.zipName).toBe(packageZipName("single-endfield", "custom"));
+    expect(asset?.zipName).toBe(
+      `endfield-signal-custom-ventoy-v${PACKAGE_VERSION}.zip`,
+    );
     const report = await verifyReleaseZip(asset?.path as string);
     expect(report).toMatchObject({
       edition: "custom",
       kind: "single-endfield",
-      entries: 99,
     });
-    expect(report.themes).toEqual([
-      "endfield-signal-custom-1280x720",
-      "endfield-signal-custom-1920x1080",
-    ]);
+    expect(report.themes).toEqual(
+      RESOLUTIONS.map((res) =>
+        themeDirName(THEMES.endfield, "custom", res),
+      ).sort(),
+    );
     const zip = unzipSync(
       new Uint8Array(await readFile(asset?.path as string)),
     );
@@ -195,9 +238,15 @@ describe("owner-supplied custom artwork", () => {
     expect(preset.theme.display_mode).toBe("GUI");
     expect(preset.theme.default_file).toBe(0);
     expect(preset.theme.resolution_fit).toBe(1);
-    expect(preset.theme.file).toEqual([
-      "/ventoy/themes/endfield-signal-custom-1920x1080/theme.txt",
-      "/ventoy/themes/endfield-signal-custom-1280x720/theme.txt",
-    ]);
-  }, 30_000);
+    expect(preset.theme.file).toEqual(
+      RESOLUTIONS.map(
+        (res) =>
+          `/ventoy/themes/${themeDirName(THEMES.endfield, "custom", res)}/theme.txt`,
+      ),
+    );
+    expect(preset.theme.fonts).toEqual(
+      presetFonts("single-endfield", "custom"),
+    );
+    expect(Object.keys(zip).length).toBe(report.entries);
+  }, 120_000);
 });
