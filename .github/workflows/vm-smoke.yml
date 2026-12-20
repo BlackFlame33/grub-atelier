@@ -1,0 +1,42 @@
+name: VM smoke (manual, experimental)
+
+# Optional reproducible Open Edition boot check in a disposable Linux runner.
+# It installs Ventoy into a loop image with KVM or software TCG, boots OVMF and polls QMP.
+# This workflow has NOT been run on GitHub-hosted infrastructure; local measured evidence is in docs/VERIFICATION.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ovmf-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.18.0"
+          cache: npm
+      - name: Install boot, ISO and framebuffer tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends grub-common fonts-dejavu-core qemu-system-x86 qemu-utils ovmf xorriso mtools exfatprogs exfat-fuse python3-pil util-linux
+      - run: npm ci
+      - name: Build only the public original-art edition
+        run: npm run build:public
+      - name: Boot installed disposable Ventoy under OVMF and require themed frame
+        timeout-minutes: 10
+        run: sudo -E env "PATH=$PATH" SMOKE_TIMEOUT=180 bash scripts/vm-smoke.sh
+      - name: Preserve smoke framebuffer and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vm-smoke-open-rhodes
+          path: |
+            /tmp/grub-atelier-vm-smoke/screens/smoke.*
+            /tmp/grub-atelier-vm-smoke/ventoy-install.log
+            /tmp/grub-atelier-vm-smoke/qemu.log
+          if-no-files-found: ignore
+          retention-days: 3

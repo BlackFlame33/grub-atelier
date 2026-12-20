@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-verify:
+    name: Open Edition — public build & gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.18.0"
+          cache: npm
+
+      - name: Install GRUB font compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends grub-common fonts-dejavu-core
+          grub-mkfont --version | head -n 1
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Lint, format-check and type-check
+        run: |
+          npx biome check .
+          npx tsc --noEmit
+
+      - name: Build public Open Edition only
+        run: npm run build:public
+
+      - name: Verify public archives and run tests
+        run: |
+          npm run verify
+          npx vitest run
+
+      - name: Provenance and secret boundary
+        run: npm run audit:public
+
+      - name: Upload Open Edition release candidates
+        uses: actions/upload-artifact@v4
+        with:
+          name: grub-atelier-open-v1.0.0
+          path: |
+            dist/public/*.zip
+            dist/public/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7

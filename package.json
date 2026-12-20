@@ -1,0 +1,38 @@
+{
+  "name": "rhodes-talos-grub-atelier",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A reproducible Ventoy GRUB theme atelier: typography, nine-slice UI, art direction and verified release packaging.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "tsx src/cli.ts",
+    "build": "npm run bundle && tsx src/cli.ts build",
+    "build:public": "npm run bundle && tsx src/cli.ts build --edition open",
+    "build:private": "npm run bundle && tsx src/cli.ts build --edition archive",
+    "verify": "tsx src/cli.ts verify",
+    "verify:private": "tsx src/cli.ts verify --dir private/dist",
+    "audit:public": "node scripts/audit-public.mjs",
+    "check": "biome check . && tsc --noEmit && vitest run",
+    "test": "vitest run",
+    "format": "biome check --write .",
+    "bundle": "esbuild src/installer/cli.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/bin/install.mjs",
+    "build:all": "npm run bundle && tsx src/cli.ts build --edition both"
+  },
+  "dependencies": {
+    "sharp": "^0.34.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "fflate": "^0.8.2",
+    "jsonc-parser": "^3.3.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "tsx": "^4.20.0",
+    "vitest": "^3.2.0",
+    "@biomejs/biome": "^2.2.0",
+    "@types/node": "^24.0.0"
+  }
+}
