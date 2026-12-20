@@ -25,7 +25,7 @@ describe("public repository provenance boundary", () => {
   it("accepts source, texts, OFL fonts and only the two original-art runtime screenshots as raster assets", () => {
     expect(
       checkPublicCandidate(
-        "src/render/rhodes.ts",
+        "src/render/frost-dock.ts",
         bytes("export const signal = 1;"),
       ),
     ).toEqual([]);
@@ -46,7 +46,7 @@ describe("public repository provenance boundary", () => {
     ).toEqual([]);
     expect(
       checkPublicCandidate(
-        "docs/screenshots/open-talos-1920x1080.png",
+        "docs/screenshots/open-endfield-1920x1080.png",
         new Uint8Array([137, 80, 78, 71]),
       ),
     ).toEqual([]);
@@ -58,7 +58,7 @@ describe("public repository provenance boundary", () => {
     ).toEqual([]);
     expect(
       checkPublicCandidate(
-        "docs/screenshots/open-talos-1280x720.png",
+        "docs/screenshots/open-endfield-1280x720.png",
         new Uint8Array([137, 80, 78, 71]),
       ),
     ).toEqual([]);

@@ -39,7 +39,7 @@ npm run audit:public
 
 1. 先开 Issue 或 Draft PR，说明设计或行为改动及约束。
 2. 视觉改动附 Open Edition 截图，注明是矢量渲染还是真实 Ventoy 截图。运行时改动写明 QEMU、固件和 Ventoy 版本，附简短动态测试记录。
-3. 主题参数收在对应的 `ThemeSpec` 里；除非几何本身依赖渲染器，不要把常量散落到各处。优先复用纯函数。公开构建路径不得能加载私有美术。
+3. 设计 token、规格和坐标收在 `src/themes/`、`geometry.ts` 或对应渲染器；三档 edition 共用布局，只有插画槽不同。优先复用纯函数。公开构建路径不得读取私有美术，自备图仅经显式 CLI 进入 `custom`。
 4. 改动约定就补测试。只改视觉、不动约定，也要重建 Open Edition 截图并让现有检查保持通过。
 5. 跑完上面的门禁，确认 `git status` 中没有意外生成的或私有的文件。
 6. 分支保持聚焦，提交信息说明意图（用不用 conventional prefix 都可以）。PR 写清改动、验证和截图。维护者按需 squash 或 rebase。
@@ -56,7 +56,7 @@ npm run audit:public
 
 ## 截图
 
-`docs/screenshots/` 目前只白名单四张图：Rhodes 和 Talos 在 1920×1080 与原生 1280×720 下的 Open Edition 截图。提交新的原创美术公开截图时，在同一个 PR 中更新 `scripts/audit-public.mjs` 的显式白名单、对应边界测试和许可文档；不要只是删掉门禁。其他截图不进公开仓库，也不要贴到 Issue 或 PR。
+`docs/screenshots/` 目前只白名单四张图：FROST DOCK（Rhodes）和 SIGNAL FIELD（Endfield）在 1920×1080 与原生 1280×720 下的 Open Edition 截图。提交新的原创美术公开截图时，在同一个 PR 中更新 `scripts/audit-public.mjs` 的显式白名单、对应边界测试和许可文档；不要只是删掉门禁。其他截图、`artwork` 自备图的合成结果都不进公开仓库，也不要贴到 Issue 或 PR。
 
 ## 维护者发布清单（Open Edition）
 

@@ -1,53 +1,36 @@
 # 素材与许可
 
-英文版：[ART_AND_LICENSES.md](en/ART_AND_LICENSES.md)
+英文参考：[Artwork and licences](en/ART_AND_LICENSES.md)。项目把来源和许可分层，不用“仓库是 MIT”概括全部内容。
 
-项目按三类素材处理许可，不能用“仓库采用 MIT”一概而论。
+## 三类内容
 
-## 项目代码、工具、文档与原创装饰美术
+1. **原创代码与原创美术（MIT）**：TypeScript 源码、生成脚本、测试、安装器、文档，以及 Open Edition 的背景和切片图形。包括 FROST DOCK 的六节点轨道/心电脉冲/等距网格与晶格图形，SIGNAL FIELD 的观测盘、四角星、山脊、行星、轨道、网格与几何文字编排。它们由本仓库渲染器绘制，可按根 [LICENSE](../LICENSE) 复用、修改和再分发。
+2. **用户自备插画（不自动获得许可）**：`artwork --image` 读取的源归原权利人；项目只提供读写合成工具，不授予版权。生成 PNG 已嵌入插画像素，ZIP 的 `ARTWORK.txt` 与 manifest 把其从 MIT 范围排除。是否公开或分享由使用者核查授权。`dist/custom/`、`private/` 与源图不入库；从公开仓库跑构建也不会自动取得这些素材。
+3. **OFL 字体**：发行包带下列许可文本与 OFL 字体/衍生使用。GRUB 实际加载的 PF2 位图由 Noto Sans SC 生成；其余是渲染器烘焙标题牌/微字的字体。字体本身仍受其 OFL 约束，不因嵌入或转位图变成普通 MIT 装饰。
 
-根目录 [LICENSE](../LICENSE) 的 MIT 许可覆盖原创 TypeScript 源码、构建与测试工具、安装器、Markdown 文档，以及 Open Edition 渲染器生成的装饰美术，例如 PRTS 的信号环与心电波形、Talos-II 的测绘徽记、扫描纹理、边框和图形点缀。这些内容可以按 MIT 复用、修改和再分发。
-
-Open Edition 的源码常量和构建路径不引用官方游戏插画。`npm run build:public` 不需要私有素材，只写入 `dist/public/`。`npm run audit:public` 拒绝公开树中的私有或官方位图；位图白名单只包含四张 Open Edition 运行截图。
-
-## 字体：SIL Open Font License 1.1
-
-字体文件位于 `assets/fonts/`，随附完整 OFL 文本。由 `grub-mkfont` 生成的 PF2 位图字体是这些字体的衍生文件，按相同 OFL 条款分发；每个发布 ZIP 都带许可全文。
-
-| 字体 | 仓库内文件 | 用途 | 版权与上游 |
+| 字体 | 仓库源文件 | 当前用途 | 许可文本与来源 |
 | --- | --- | --- | --- |
-| Rajdhani | `Rajdhani-SemiBold.ttf`，另有 Medium、Regular 源字重 | Rhodes 刊头、标题与显示数字 | Copyright © 2014 Indian Type Foundry；Google Fonts `ofl/rajdhani` |
-| Barlow Condensed | `BarlowCondensed-Bold.ttf`，另有 SemiBold、Medium | Talos-II 刊头与标题 | Copyright 2017 The Barlow Project Authors（https://github.com/jpt/barlow）；Google Fonts `ofl/barlowcondensed` |
-| IBM Plex Mono | `IBMPlexMono-Medium.ttf`，另有 Regular | 遥测小字与紧凑技术标签 | Copyright © 2017 IBM Corp.，保留字体名 “Plex”；Google Fonts `ofl/ibmplexmono` |
-| Noto Sans SC | `NotoSansSC-Medium.otf`，另有 Regular、Bold | 中英文启动菜单标签、状态信息、编译后的热键字体 | Google Fonts / Noto CJK `Sans/SubsetOTF/SC`；SIL OFL 1.1 |
+| Archivo Black | `ArchivoBlack-Regular.ttf` | Endfield 大标题、编号 | `assets/fonts/OFL-ArchivoBlack.txt`；Google Fonts `ofl/archivoblack`；版权声明保留在 OFL 文件中 |
+| Rajdhani | SemiBold、Medium、Regular | 两套背景的辅助标题、英文小标、罗马标注 | `OFL-Rajdhani.txt`；Indian Type Foundry，Google Fonts `ofl/rajdhani` |
+| IBM Plex Mono | Medium、Regular | Endfield/部分 Rhodes 背景技术微字；不据其名字认定存在真实遥测 | `OFL-IBMPlexMono.txt`；IBM Corp.，保留字体名 “Plex”，Google Fonts `ofl/ibmplexmono` |
+| Noto Sans SC | Bold、Medium、Regular 源字重 | GRUB 实际菜单、信息、热键 PF2；也用于背景中文大字 | `OFL-NotoSansSC.txt`；Google Fonts `ofl/notosanssc` |
+| Barlow Condensed | Bold、SemiBold、Medium | 当前 v2 不引用；保留的 OFL 资源，不进入成品 | `OFL-BarlowCondensed.txt`；保留上游声明 |
 
-仓库内的许可文本：[Rajdhani](../assets/fonts/OFL-Rajdhani.txt)、[Barlow Condensed](../assets/fonts/OFL-BarlowCondensed.txt)、[IBM Plex Mono](../assets/fonts/OFL-IBMPlexMono.txt)、[Noto Sans SC](../assets/fonts/OFL-NotoSansSC.txt)。上游声明保留在文件中。部分字重当前主题规范未选用，仍按 OFL 提供；未被引用时不会进入成品。
+根目录字体均在 `assets/fonts/`，许可原文随仓库及发行包 `licenses/` 提供。旧一代 V1 曾使用不同字体组合，现已不参与构建；保留未选字重不等于它们被主题引用。
 
-字体上游是 `google/fonts` 和 `notofonts/noto-cjk`，字体文件未改动。Node 依赖的许可记录在各包的元数据中。主要构建依赖为 Sharp（Apache-2.0）、resvg-js（MPL-2.0）、fflate（MIT）、jsonc-parser（MIT）；打包后的安装器运行时只使用 Node 内置模块。
+## Archive 与官方素材
 
-## Archive Edition 与官方插画
+官方角色插画、历史归档或其他用户私材属于受限内容，绝不提交到公开仓库、Release、Issue 或 PR。公开发行版固定只构造 `edition: "open"`；archive 读取材料由构建者在本机提供，本页不列出素材身份或私有成品清单。用户自备图也同理：可公开的是工具、空白契约和原创 Open 样张，而不是带他人插画的合成结果。
 
-Archive Edition 不是开源素材。其中使用的第三方官方插画及相关衍生素材，版权及相关权利仍归各自权利人所有；MIT 许可、公开仓库和构建工具都不授予这些素材的再分发权。
+本项目的 Rhodes Island / PRTS 与 ENDFIELD / SIGNAL FIELD 标题、字标式排版、界面图元与色调是为 GRUB 场景重新设计的原创粉丝表达，不是 Hypergryph/Gryphline 官方 UI 素材、logo 矢量或解包资源。没有把任何第三方角色图或游戏图标作为项目标识、仓库插图或审计白名单图。
 
-这些素材及其衍生物仅限本地使用，不进入公开仓库或公开成品，也不应公开或再分发。
+## 运行软件与商标
 
-## 公开位图白名单
+Ventoy、GNU GRUB、Sharp、libvips、resvg、fflate、jsonc-parser 等各自遵循自身许可；本仓库不分发 Ventoy 二进制。`《明日方舟》《明日方舟：终末地》`、Hypergryph、Gryphline、Ventoy 及相关名称和标识归各自权利人。本项目非官方，无隶属、赞助或背书关系。
 
-`npm run audit:public` 只放行以下四张 Open Edition 运行截图；除此之外的位图会被拒绝：
+公开截图只含 Open Edition 原创渲染：
 
-- [docs/screenshots/open-rhodes-1920x1080.png](screenshots/open-rhodes-1920x1080.png)
-- [docs/screenshots/open-talos-1920x1080.png](screenshots/open-talos-1920x1080.png)
-- [docs/screenshots/open-rhodes-1280x720.png](screenshots/open-rhodes-1280x720.png)
-- [docs/screenshots/open-talos-1280x720.png](screenshots/open-talos-1280x720.png)
-
-这些截图均为 QEMU/OVMF 下 Ventoy 1.1.19 UEFI 菜单的帧缓冲画面。1280×720 两张通过测试盘 `gfxmode` 得到，不改变发布预设，也不代表已测试物理 720p 显示器。详见 [验证记录](VERIFICATION.md) 与 [兼容性记录](COMPATIBILITY.md)。
-
-## 公开边界检查
-
-- `.gitignore` 排除 `private/`、`.scratch/`、`.cache/`、`dist/`、`coverage/`、`node_modules/` 及日志文件。
-- `npm run audit:public` 枚举已跟踪加上未忽略的未跟踪文件。它拒绝私有或生成目录中的路径、ZIP、已知的私有文件名、内容哈希与已知官方原图匹配的字节、未批准的位图名称或类型、常见凭据模式，以及本机工作站路径。位图白名单只有上面四张截图。
-- 该检查是提交前筛查，不能替代人工审阅与 Git 历史清理。若私有材料已经公开，按 [SECURITY.md](../SECURITY.md) 处理。
-
-## 第三方名称
-
-GRUB 是 GNU 项目的一部分。Ventoy 是独立的开源项目。《明日方舟》《明日方舟：终末地》、Rhodes Island、Talos-II 及相关标志、角色归各自权利人所有。字体保留作者声明。项目没有把任何第三方标志用作项目标识；主题中的刊头与遥测字形是原创的同人排版，不是复制的官方标志。
+- [Rhodes 1920×1080](screenshots/open-rhodes-1920x1080.png)
+- [Endfield 1920×1080](screenshots/open-endfield-1920x1080.png)
+- [Rhodes 1280×720](screenshots/open-rhodes-1280x720.png)
+- [Endfield 1280×720](screenshots/open-endfield-1280x720.png)

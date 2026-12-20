@@ -20,15 +20,17 @@ export interface VentoyThemeSection {
 export interface VentoyConfig {
   theme: VentoyThemeSection;
 }
-export type PackageKind = "single-rhodes" | "single-talos" | "dual";
-export const PACKAGE_VERSION = "1.0.0";
+export type PackageKind = "single-rhodes" | "single-endfield" | "dual";
+export const PACKAGE_VERSION = "2.0.0";
+const editionSuffix = (edition: Edition): string =>
+  edition === "open" ? "-open" : edition === "custom" ? "-custom" : "";
 
 export function themeDirName(
   spec: ThemeSpec,
   edition: Edition,
   res: ResolutionName,
 ): string {
-  return `${spec.slug}${edition === "open" ? "-open" : ""}-${res}`;
+  return `${spec.slug}${editionSuffix(edition)}-${res}`;
 }
 export function themeRoot(
   spec: ThemeSpec,
@@ -54,20 +56,20 @@ export function themeFonts(
 export function buildPreset(kind: PackageKind, edition: Edition): VentoyConfig {
   if (kind === "dual") {
     const rhodes = THEMES.rhodes;
-    const talos = THEMES.talos;
+    const endfield = THEMES.endfield;
     const lr = rhodes.layouts["1920x1080"];
     return {
       theme: {
         file: [
           `${themeRoot(rhodes, edition, "1920x1080")}/theme.txt`,
-          `${themeRoot(talos, edition, "1920x1080")}/theme.txt`,
+          `${themeRoot(endfield, edition, "1920x1080")}/theme.txt`,
         ],
         display_mode: "GUI",
         default_file: 1,
         gfxmode: "1920x1080",
         fonts: [
           ...themeFonts(rhodes, edition, "1920x1080"),
-          ...themeFonts(talos, edition, "1920x1080"),
+          ...themeFonts(endfield, edition, "1920x1080"),
         ],
         ventoy_left: lr.ventoy.left,
         ventoy_top: lr.ventoy.top,
@@ -75,7 +77,7 @@ export function buildPreset(kind: PackageKind, edition: Edition): VentoyConfig {
       },
     };
   }
-  const key: ThemeKey = kind === "single-rhodes" ? "rhodes" : "talos";
+  const key: ThemeKey = kind === "single-rhodes" ? "rhodes" : "endfield";
   const spec = THEMES[key];
   const a = spec.layouts["1920x1080"];
   return {
@@ -105,8 +107,8 @@ export function presetFilename(kind: PackageKind, edition: Edition): string {
       ? "dual-1920x1080"
       : kind === "single-rhodes"
         ? "rhodes-prts"
-        : "talos-survey";
-  return `${base}${edition === "open" ? "-open" : ""}.ventoy.json`;
+        : "endfield-signal";
+  return `${base}${editionSuffix(edition)}.ventoy.json`;
 }
 export function packageZipName(kind: PackageKind, edition: Edition): string {
   const base =
@@ -114,11 +116,11 @@ export function packageZipName(kind: PackageKind, edition: Edition): string {
       ? "dual-1920x1080"
       : kind === "single-rhodes"
         ? "rhodes-prts"
-        : "talos-survey";
-  return `${base}${edition === "open" ? "-open" : ""}-ventoy-v${PACKAGE_VERSION}.zip`;
+        : "endfield-signal";
+  return `${base}${editionSuffix(edition)}-ventoy-v${PACKAGE_VERSION}.zip`;
 }
 export const PACKAGE_KINDS: PackageKind[] = [
   "single-rhodes",
-  "single-talos",
+  "single-endfield",
   "dual",
 ];

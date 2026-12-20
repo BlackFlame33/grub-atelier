@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-import { buildEdition } from "./build/build";
+import { buildCustomArtwork, buildEdition } from "./build/build";
 import { formatBytes } from "./cli/utils";
-import type { Edition } from "./core/types";
+import type { Edition, ThemeKey } from "./core/types";
 
 interface Flags {
   [key: string]: string | boolean;
@@ -53,6 +53,34 @@ async function main(): Promise<void> {
     }
     return;
   }
+  if (command === "artwork") {
+    const theme = String(flags.theme ?? "");
+    if (theme !== "rhodes" && theme !== "endfield")
+      throw new Error(
+        "Choose a theme with --theme rhodes or --theme endfield.",
+      );
+    if (typeof flags.image !== "string")
+      throw new Error("Provide a local PNG, JPEG or WebP with --image <path>.");
+    const started = performance.now();
+    console.log(
+      `▸ composing ${theme} with custom artwork (kept outside the MIT artwork terms)`,
+    );
+    const result = await buildCustomArtwork(theme as ThemeKey, flags.image, {
+      outDir: typeof flags.out === "string" ? flags.out : undefined,
+    });
+    for (const t of result.themes)
+      console.log(
+        `  ✓ ${t.id}  ${t.fileCount} files, background ${formatBytes(t.backgroundBytes)}`,
+      );
+    for (const a of result.assets)
+      console.log(
+        `  ◆ ${a.zipName}  ${formatBytes(a.bytes)}  sha256 ${a.sha256.slice(0, 16)}…`,
+      );
+    console.log(
+      `  → ${result.outDir}  (${((performance.now() - started) / 1000).toFixed(1)}s)`,
+    );
+    return;
+  }
   if (command === "verify") {
     const { verifyOutputDir } = await import("./verify/check");
     const dir = typeof flags.dir === "string" ? flags.dir : "dist/public";
@@ -69,18 +97,20 @@ async function main(): Promise<void> {
     return;
   }
   if (command === "help" || flags.help) {
+    // Help text lives below with the other commands.
     console.log(
       [
-        "GRUB ATELIER — RHODES ISLAND // PRTS + TALOS-II // SURVEY TERMINAL",
+        "GRUB ATELIER — RHODES ISLAND // PRTS + ENDFIELD // SIGNAL FIELD",
         "",
         "Usage:",
         "  atelier build [--edition open|archive|both] [--out dir]",
+        "  atelier artwork --theme rhodes|endfield --image <png|jpg|webp> [--out dir]",
         "  atelier verify [--dir dist/public]",
         "  atelier install --archive release.zip --target E:\\ [--dry-run]",
         "  atelier restore --target E:\\ --backup <id>",
         "  atelier doctor",
         "",
-        "Docs: README.md · 中文说明在 docs/zh-CN/README.md",
+        "Docs: README.md (简体中文主文档) · docs/en/README.md (English)",
       ].join("\n"),
     );
     return;

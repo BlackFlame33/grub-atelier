@@ -1,6 +1,6 @@
 /** Core vocabulary shared by the atelier, the GRUB emitter and the installer. */
-export type ThemeKey = "rhodes" | "talos";
-export type Edition = "open" | "archive";
+export type ThemeKey = "rhodes" | "endfield";
+export type Edition = "open" | "archive" | "custom";
 export type VentoyVariable =
   | "VTOY_HOTKEY_TIP"
   | "VTOY_MEM_DISK"
@@ -60,15 +60,23 @@ export interface ThemeLayout {
   width: number;
   height: number;
   menu: MenuGeometry;
-  /** Runtime font names registered inside the PF2 files. */
+  /** Runtime font names as GRUB reports them inside the PF2 files (style suffix included). */
   itemFont: string;
+  /** Terminal/message face. */
   infoFont: string;
   infoFontPx: number;
-  /** Smaller runtime-hint face: Ventoy expands @VTOY_HOTKEY_TIP@ to one long line. */
+  /** Labels and the small runtime-hint face: Ventoy expands @VTOY_HOTKEY_TIP@ to one long line. */
   hotkeyFont: string;
   hotkeyFontPx: number;
+  /** Countdown face; may differ from the terminal face (FROST DOCK uses Regular 18). */
+  progressFont: string;
   info: InfoSlot[];
-  progress: BoxGeometry & { textColor: string };
+  progress: BoxGeometry & {
+    textColor: string;
+    fill: string;
+    track: string;
+    border: string;
+  };
   terminal: BoxGeometry;
   ventoy: VentoyChrome;
 }

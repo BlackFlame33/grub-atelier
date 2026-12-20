@@ -21,7 +21,7 @@ const PRIVATE_NAMES =
   /^(amiya-archive-a\.png|perlica-official\.png|amiya-official\.png|ak-hero\.jpg|ef-poster\.png)$/i;
 const RASTER = /\.(png|jpe?g|webp|gif|bmp|tiff?|avif|psd|xcf|ora|heic)$/i;
 const PUBLIC_SCREENSHOT =
-  /^docs\/screenshots\/open-(rhodes|talos)-(1920x1080|1280x720)\.png$/;
+  /^docs\/screenshots\/open-(rhodes|endfield)-(1920x1080|1280x720)\.png$/;
 const TEXT =
   /\.(md|txt|json|jsonc|ts|tsx|js|mjs|cjs|yml|yaml|toml|html|css|svg|ps1|sh)$/i;
 const PRIVATE_PATH =
@@ -75,7 +75,9 @@ export async function auditPublicTree(root) {
       { cwd: root, encoding: "utf8" },
     )
       .split("\0")
-      .filter(Boolean);
+      .filter(Boolean)
+      // A tracked file deleted in the working tree is absent until staged.
+      .filter((name) => existsSync(path.join(root, name)));
   } catch (error) {
     throw new Error(
       `audit:public needs a Git checkout: ${error instanceof Error ? error.message : String(error)}`,

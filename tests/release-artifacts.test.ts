@@ -10,7 +10,7 @@ const archiveDir = path.resolve("private/dist");
 describe.skipIf(!existsSync(path.join(publicDir, "SHA256SUMS.txt")))(
   "built Open Edition releases",
   () => {
-    it("three ZIPs match SHA256SUMS and contain only original-art themes with intact slices and fonts", async () => {
+    it("three ZIPs match SHA256SUMS and contain only original-art FROST DOCK and SIGNAL FIELD themes with intact slices and fonts", async () => {
       const reports = await verifyOutputDir(publicDir);
       expect(reports).toHaveLength(3);
       expect(reports.every((r) => r.edition === "open")).toBe(true);
@@ -19,15 +19,15 @@ describe.skipIf(!existsSync(path.join(publicDir, "SHA256SUMS.txt")))(
         "rhodes-prts-open-1280x720",
         "rhodes-prts-open-1920x1080",
       ]);
-      expect(byKind["single-talos"]?.themes).toEqual([
-        "talos-survey-open-1280x720",
-        "talos-survey-open-1920x1080",
+      expect(byKind["single-endfield"]?.themes).toEqual([
+        "endfield-signal-open-1280x720",
+        "endfield-signal-open-1920x1080",
       ]);
       expect(byKind.dual?.themes).toEqual([
+        "endfield-signal-open-1920x1080",
         "rhodes-prts-open-1920x1080",
-        "talos-survey-open-1920x1080",
       ]);
-      expect(reports.every((r) => r.entries === 97)).toBe(true);
+      expect(reports.every((r) => r.entries === 98)).toBe(true);
     }, 120_000);
   },
 );
@@ -44,15 +44,15 @@ describe.skipIf(!existsSync(path.join(archiveDir, "SHA256SUMS.txt")))(
         "rhodes-prts-1280x720",
         "rhodes-prts-1920x1080",
       ]);
-      expect(byKind["single-talos"]?.themes).toEqual([
-        "talos-survey-1280x720",
-        "talos-survey-1920x1080",
+      expect(byKind["single-endfield"]?.themes).toEqual([
+        "endfield-signal-1280x720",
+        "endfield-signal-1920x1080",
       ]);
       expect(byKind.dual?.themes).toEqual([
+        "endfield-signal-1920x1080",
         "rhodes-prts-1920x1080",
-        "talos-survey-1920x1080",
       ]);
-      expect(reports.every((r) => r.entries === 97)).toBe(true);
+      expect(reports.every((r) => r.entries === 98)).toBe(true);
       expect(
         path.resolve(archiveDir).startsWith(path.resolve("private") + path.sep),
       ).toBe(true);

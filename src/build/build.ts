@@ -11,8 +11,9 @@ import type {
 } from "../core/types";
 import { getPf2, PROJECT_ROOT, pf2Requests } from "../fonts/pf2";
 import { renderThemeTxt } from "../grub/theme";
-import { renderRhodes } from "../render/rhodes";
-import { renderTalos } from "../render/talos";
+import { type CustomArtwork, loadCustomArtwork } from "../render/custom-art";
+import { renderFrostDock } from "../render/frost-dock";
+import { renderSignalField } from "../render/signal-field";
 import type { RenderedTheme } from "../render/types";
 import { THEMES } from "../themes";
 import {
@@ -31,7 +32,12 @@ export const sha256 = (data: Uint8Array | string): string =>
 export const architecture = process.arch;
 export function outDirFor(edition: Edition, override?: string): string {
   return path.resolve(
-    override ?? (edition === "open" ? "dist/public" : "private/dist"),
+    override ??
+      (edition === "open"
+        ? "dist/public"
+        : edition === "custom"
+          ? "dist/custom"
+          : "private/dist"),
   );
 }
 export function stagingFor(edition: Edition): string {
@@ -68,8 +74,9 @@ const RENDERERS: Record<
     spec: ThemeSpec,
     layout: ThemeSpec["layouts"][ResolutionName],
     edition: Edition,
+    custom?: CustomArtwork,
   ) => Promise<RenderedTheme>
-> = { rhodes: renderRhodes, talos: renderTalos };
+> = { rhodes: renderFrostDock, endfield: renderSignalField };
 
 async function verifyArchiveSources(
   edition: Edition,
@@ -101,13 +108,14 @@ async function renderOne(
   edition: Edition,
   res: ResolutionName,
   archiveDir: string,
+  custom?: CustomArtwork,
 ): Promise<BuiltThemeInfo> {
   await verifyArchiveSources(edition, spec, archiveDir);
   const layout = spec.layouts[res];
   const id = themeDirName(spec, edition, res);
   const dir = path.join(stagingFor(edition), "ventoy", "themes", id);
   await mkdir(path.join(dir, "fonts"), { recursive: true });
-  const rendered = await RENDERERS[spec.key](spec, layout, edition);
+  const rendered = await RENDERERS[spec.key](spec, layout, edition, custom);
   await writeFile(path.join(dir, "background.png"), rendered.background);
   for (const [name, data] of rendered.assets)
     await writeFile(path.join(dir, name), data);
@@ -150,9 +158,9 @@ function packageThemes(
   if (kind === "dual")
     return [
       { key: "rhodes", res: "1920x1080" },
-      { key: "talos", res: "1920x1080" },
+      { key: "endfield", res: "1920x1080" },
     ];
-  const key: ThemeKey = kind === "single-rhodes" ? "rhodes" : "talos";
+  const key: ThemeKey = kind === "single-rhodes" ? "rhodes" : "endfield";
   return [
     { key, res: "1920x1080" },
     { key, res: "1280x720" },
@@ -216,10 +224,14 @@ function readmeFor(
     "  Bundled OFL fonts and derived PF2 bitmaps: SIL Open Font License 1.1 (see licenses/).",
     edition === "open"
       ? "  Open Edition uses only original vector artwork; no official game illustrations are included."
-      : "  ARCHIVE EDITION contains official Hypergryph illustrations for private, non-commercial local use.",
-    edition === "archive"
-      ? "  The official artwork is excluded from the repository MIT licence. Do not redistribute this ZIP."
-      : "  You may redistribute this ZIP under its licence terms.",
+      : edition === "archive"
+        ? "  ARCHIVE EDITION contains official Hypergryph illustrations for private, non-commercial local use."
+        : "  CUSTOM ARTWORK was supplied by the theme owner. It is NOT covered by the MIT licence; see ARTWORK.txt.",
+    edition === "open"
+      ? "  You may redistribute this ZIP under its licence terms."
+      : edition === "archive"
+        ? "  The official artwork is excluded from the repository MIT licence. Do not redistribute this ZIP."
+        : "  Share or publish this ZIP only if you have the right to redistribute the supplied image.",
     "",
   ].join("\n");
 }
@@ -229,9 +241,9 @@ function packageRubric(kind: PackageKind, edition: Edition): string {
     kind === "dual"
       ? "Dual Theme"
       : kind === "single-rhodes"
-        ? "RHODES ISLAND // PRTS"
-        : "TALOS-II // SURVEY TERMINAL";
-  return `${style} / ${edition === "open" ? "Open Edition" : "Archive Edition"}`;
+        ? "RHODES ISLAND // PRTS — FROST DOCK"
+        : "ENDFIELD // SIGNAL FIELD";
+  return `${style} / ${edition === "open" ? "Open Edition" : edition === "archive" ? "Archive Edition" : "Custom Artwork"}`;
 }
 
 async function makePackage(
@@ -239,6 +251,7 @@ async function makePackage(
   edition: Edition,
   outDir: string,
   sourceBuilt: BuiltThemeInfo[],
+  custom?: CustomArtwork,
 ): Promise<ReleaseAsset> {
   const entries = new Map<string, Uint8Array>();
   const needed = packageThemes(kind, edition);
@@ -262,6 +275,7 @@ async function makePackage(
       new Uint8Array(await readFile(path.join(PROJECT_ROOT, "LICENSE"))),
     );
   for (const name of [
+    "OFL-ArchivoBlack.txt",
     "OFL-Rajdhani.txt",
     "OFL-IBMPlexMono.txt",
     "OFL-BarlowCondensed.txt",
@@ -275,6 +289,27 @@ async function makePackage(
     "README.txt",
     textEntry(readmeFor(kind, edition, presetName, themeIds)),
   );
+  if (edition === "custom" && custom) {
+    entries.set(
+      "ARTWORK.txt",
+      textEntry(
+        [
+          "CUSTOM ARTWORK RECORD",
+          `  file: ${custom.filename}`,
+          `  source dimensions: ${custom.width} x ${custom.height}`,
+          `  source bytes: ${custom.bytes}`,
+          `  source SHA-256: ${custom.sha256}`,
+          `  transparent source: ${custom.transparent ? "yes" : "no"}`,
+          "",
+          "This image was supplied by the theme owner for local composition.",
+          "It is not original GRUB Atelier artwork and is excluded from the MIT licence.",
+          "The source image itself is not included in this archive; only its composed theme",
+          "background is. Check the image rights before sharing or publishing the ZIP.",
+          "",
+        ].join("\n"),
+      ),
+    );
+  }
   const bundledInstaller = path.join(PROJECT_ROOT, "dist/bin/install.mjs");
   if (existsSync(bundledInstaller))
     entries.set(
@@ -296,6 +331,18 @@ async function makePackage(
     preset: `presets/${presetName}`,
     themes: themeIds,
     files,
+    ...(edition === "custom" && custom
+      ? {
+          artwork: {
+            filename: custom.filename,
+            sha256: custom.sha256,
+            bytes: custom.bytes,
+            width: custom.width,
+            height: custom.height,
+            transparent: custom.transparent,
+          },
+        }
+      : {}),
   };
   entries.set(
     "manifest.json",
@@ -346,6 +393,35 @@ export async function buildEdition(
   return { edition, outDir, themes: built, assets };
 }
 
+/**
+ * Compose one theme family with an image supplied by the theme owner.
+ * The same renderers, GRUB contract and installer format are used as the Open and Archive editions.
+ */
+export async function buildCustomArtwork(
+  theme: ThemeKey,
+  imagePath: string,
+  options: { outDir?: string; resolutions?: ResolutionName[] } = {},
+): Promise<BuildResult> {
+  const edition: Edition = "custom";
+  const spec = THEMES[theme];
+  const custom = await loadCustomArtwork(imagePath);
+  const outDir = outDirFor(edition, options.outDir);
+  await mkdir(outDir, { recursive: true });
+  await rm(stagingFor(edition), { recursive: true, force: true });
+  const built: BuiltThemeInfo[] = [];
+  for (const res of options.resolutions ?? ["1920x1080", "1280x720"])
+    built.push(await renderOne(spec, edition, res, "", custom));
+  const kind: PackageKind =
+    theme === "rhodes" ? "single-rhodes" : "single-endfield";
+  const asset = await makePackage(kind, edition, outDir, built, custom);
+  await writeFile(
+    path.join(outDir, "SHA256SUMS.txt"),
+    `${asset.sha256}  ${asset.zipName}\n`,
+    "utf8",
+  );
+  return { edition, outDir, themes: built, assets: [asset] };
+}
+
 export type { BuiltThemeInfo as ThemeBuildInfo };
-export const BUILD_SIGNATURE = "rhodes-talos-grub-atelier/1.0.0";
+export const BUILD_SIGNATURE = "rhodes-endfield-grub-atelier/2.0.0";
 export { PACKAGE_VERSION };

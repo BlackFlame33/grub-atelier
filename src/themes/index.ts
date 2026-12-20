@@ -1,6 +1,6 @@
 import type { ThemeKey, ThemeSpec } from "../core/types";
+import { endfield } from "./endfield";
 import { rhodes } from "./rhodes";
-import { talos } from "./talos";
-export const THEMES: Record<ThemeKey, ThemeSpec> = { rhodes, talos };
-export const THEME_LIST: ThemeSpec[] = [rhodes, talos];
-export { rhodes, talos };
+export const THEMES: Record<ThemeKey, ThemeSpec> = { rhodes, endfield };
+export const THEME_LIST: ThemeSpec[] = [rhodes, endfield];
+export { endfield, rhodes };

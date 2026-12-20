@@ -95,7 +95,7 @@ describe("Ventoy presets for the two editions", () => {
       expect(preset.theme).toMatchObject({
         file: [
           `/ventoy/themes/rhodes-prts${suffix}-1920x1080/theme.txt`,
-          `/ventoy/themes/talos-survey${suffix}-1920x1080/theme.txt`,
+          `/ventoy/themes/endfield-signal${suffix}-1920x1080/theme.txt`,
         ],
         display_mode: "GUI",
         default_file: 1,
@@ -112,13 +112,15 @@ describe("Ventoy presets for the two editions", () => {
     },
   );
 
-  it.each(["open", "archive"] as const)(
+  it.each(["open", "archive", "custom"] as const)(
     "single %s: each theme pairs native 1080p and 720p through resolution_fit",
     (edition) => {
-      for (const kind of ["single-rhodes", "single-talos"] as const) {
+      for (const kind of ["single-rhodes", "single-endfield"] as const) {
         const preset = buildPreset(kind, edition);
-        const slug = kind === "single-rhodes" ? "rhodes-prts" : "talos-survey";
-        const suffix = edition === "open" ? "-open" : "";
+        const slug =
+          kind === "single-rhodes" ? "rhodes-prts" : "endfield-signal";
+        const suffix =
+          edition === "open" ? "-open" : edition === "custom" ? "-custom" : "";
         expect(preset.theme.file).toEqual([
           `/ventoy/themes/${slug}${suffix}-1920x1080/theme.txt`,
           `/ventoy/themes/${slug}${suffix}-1280x720/theme.txt`,
@@ -138,7 +140,7 @@ describe("Ventoy presets for the two editions", () => {
         expect(new Set(preset.theme.fonts).size).toBe(6);
         expect(preset.theme.fonts?.slice(0, 3)).toEqual(
           themeFonts(
-            kind === "single-rhodes" ? THEMES.rhodes : THEMES.talos,
+            kind === "single-rhodes" ? THEMES.rhodes : THEMES.endfield,
             edition,
             "1920x1080",
           ),
@@ -153,7 +155,7 @@ describe("Ventoy presets for the two editions", () => {
         const preset = buildPreset(kind, edition);
         expect(Object.keys(preset)).toEqual(["theme"]);
         expect(JSON.stringify(preset)).not.toContain("VTOY_MENU_TIMEOUT");
-        expect(packageZipName(kind, edition)).toMatch(/-ventoy-v1\.0\.0\.zip$/);
+        expect(packageZipName(kind, edition)).toMatch(/-ventoy-v2\.0\.0\.zip$/);
       }
   });
 });
@@ -194,7 +196,7 @@ describe("JSONC theme merge", () => {
   it("updates only theme, keeps comments and unrelated keys, and accepts CRLF with a BOM", () => {
     const original =
       '\uFEFF{\r\n  // operator note\r\n  "control": [{"VTOY_MENU_TIMEOUT":"12"}],\r\n  "menu_alias": [{"alias":"Tools"}],\r\n  "theme": {"file":"/ventoy/themes/old/theme.txt"}\r\n}\r\n';
-    const theme = buildPreset("single-talos", "archive").theme;
+    const theme = buildPreset("single-endfield", "archive").theme;
     const merged = mergeThemeDocument(original, theme);
     expect(merged).toContain("// operator note");
     expect(merged).toContain("VTOY_MENU_TIMEOUT");

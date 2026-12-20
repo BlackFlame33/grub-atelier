@@ -1,101 +1,45 @@
 # 验证记录
 
-英文版：[VERIFICATION.md](en/VERIFICATION.md)
+英文参考：[Verification record](en/VERIFICATION.md)。日期：2026-12-21（Asia/Shanghai）；运行时：官方 Ventoy 1.1.19；本次测试对象为仓库 2.0.0 最终源码与重建归档。结果仅适用于 [兼容性](COMPATIBILITY.md) 列出的环境。
 
-记录日期：2026-12-21（Asia/Shanghai）。目标运行时：Ventoy 1.1.19。本地结果仅来自公开仓库、Open Edition 和公开测试夹具；仓库附工作流文件，外部 CI 是否运行及结果不属于本文记录。
+## 自动校验
 
-## 复现
+- `npm run build:all`：exit 0。Open 与本地 archive 各生成三个 v2.0.0 ZIP；每主题 44 文件，每归档 98 条目。
+- `npm run verify`、`npm run verify:private`：exit 0。核对 `SHA256SUMS.txt`、manifest、主题/文件字节、PNG 解码与尺寸/无透明通道约束、PF2 引用、预设和许可入口。自动校验检查结构，不替代画面检查。
+- `npm run check`：exit 0。Biome、`tsc --noEmit`、Vitest 共 **5 个文件、52 个测试**：主题契约 19、打包 15、边界 11、归档产物 2、自备图 5。
+- `npm run audit:public`：exit 0。扫描可发布的已追踪/未忽略文件，只允许四张列明白名单截图进入公开树；审计不是安全证明，也不替代构建测试。
 
-```bash
-npm ci
-npm run build:public
-npm run check
-npm run verify
-npm run audit:public
-```
+## 最终 Open 归档
 
-环境：Node.js ≥22.18（本次 24.15.0）、npm、Git 和 `grub-mkfont`（GRUB 2.12）。依赖版本由 `package-lock.json` 锁定，字体已在 `assets/fonts/`。
-
-`npm run build:public` 打包命令行安装器并构建 Open Edition，成品写到 `dist/public/`。`npm run check` 依次运行 Biome、`tsc --noEmit` 和 Vitest，不写发布产物。`npm run verify` 从磁盘读取已生成的 ZIP 和校验和清单。`npm run audit:public` 扫描 Git 会看到的候选文件，即已跟踪文件加上未忽略的未跟踪文件。
-
-## 检查结果
-
-| 检查 | 结果 |
-| --- | --- |
-| Biome 2.6.11 | 通过；`Checked 34 files`，`No fixes applied.` |
-| TypeScript 5.9.3 `--noEmit` | 通过；零诊断。配置为 strict、`verbatimModuleSyntax`、`noUncheckedIndexedAccess`、ESM。 |
-| Vitest 3.2.7 | 通过；公开范围 4 个文件、44 项：theme-contract 18、packaging 14、public-boundary 11、release-artifacts 1。成品用例在存在 `dist/public/SHA256SUMS.txt` 时运行，否则自动跳过。 |
-| `npm run verify` | 通过；3 个公开 ZIP。 |
-| `npm run audit:public` | 通过；0 个问题，白名单位图恰为 4 张。 |
-
-## 主题契约测试（18 项）
-
-- 两套主题各有闭合调色板：颜色都是大写 `#RRGGBB`，并包含 `primary`。2 个主题 × 2 档分辨率共 4 套布局；画布、菜单、终端和进度条的边界与原生分辨率一致，8 行菜单项加 7 个行距仍可容纳，菜单字号不超过行高减内边距。
-- 六个状态槽都在画布内，底边至少留 4 px，且无重复槽位。同一行的槽位水平间距至少 200 px，同一列相邻槽位纵向间距至少 `infoFontPx`。热键字体为 Noto Sans SC Regular，小于信息字号且不小于 12 px；720p 下 Rhodes 为 12 px，Talos 为 14 px。
-- `theme.txt` 的终端几何量带引号，引用 `background.png`、`boot_menu` 九宫格、`scrollbar` 和 `__timeout__` 进度条，不出现 `bar_style` 或 `highlight_style` 赋值。六个 `@VTOY_*@` 各出现一次；六个 `+ label` 顺序固定，只有热键标签使用较窄字体。
-- 同一输入重复生成，文本和字节一致。
-
-## 打包与安装器测试（14 项）
-
-- 双主题预设只列两个 1920×1080 主题，Rhodes 在前，`default_file: 1`，`gfxmode: "1920x1080"`，不写 `resolution_fit`。单风格预设按 1920×1080、1280×720 排列，`default_file: 0`，`resolution_fit: 1`，`gfxmode: "1920x1080,1280x720"`。两类预设都注册 6 个不重复且可解析的 PF2，`ventoy_top` 为整数百分比 `2%`，不带 `control` 或 `VTOY_MENU_TIMEOUT`。
-- ZIP 的条目顺序和时间固定，插入顺序不影响结果；中文文件名与二进制载荷可往返。
-- JSONC：`null` 文档生成只含 `theme` 的新配置；遇到 BOM、CRLF、注释以及 `control`、`menu_alias`、`persistence` 等无关键时保留原内容，只合并 `theme`；非法 JSON 或根类型不是对象时拒绝；重复合并不改字节。
-- 夹具归档按 manifest 逐项校验大小与 SHA-256，篡改的内容和 manifest 之外的额外文件都会被拒绝。
-- 安装器拒绝普通目录、不存在的目标和 `VTOYEFI` 分区；`--dry-run` 不写文件。
-- 在临时 Ventoy 布局上实际安装：只更新 `theme`，保留注释和无关字段；第二次安装报告配置未变并生成替换备份。恢复第二代回到上一代内容；恢复第一代会移除该次安装新增的主题和原本不存在的配置。若安装后配置又被改动，恢复默认拒绝，只有 `--force` 才覆盖。
-- 测试临时目录在结束后删除。
-
-## 公开边界测试（11 项）
-
-- 用例允许源码、文档、OFL 字体和四张 Open Edition 截图；拒绝私有或生成目录、ZIP、官方来源文件名、未批准位图、路径穿越、类似令牌的字符串和本机工作站路径。已知官方插画原图另有内容哈希拦截断言。
-- `npm run audit:public` 扫描 Git 候选集，检查路径、ZIP、私有文件名、位图白名单、内容哈希、凭据模式与本机路径，并要求 `.gitignore` 和 `LICENSE` 存在。测试还会实际枚举候选集，确认没有忽略的私有或生成目录。
-- 这些检查只覆盖 Git 候选文件，不替代人工审阅或 Git 历史清理。发现私有材料进入公开面时，按 [SECURITY.md](../SECURITY.md) 处理。
-
-## 公开成品
-
-下表与 `dist/public/SHA256SUMS.txt` 一致（行序相同）。`dist/public/` 被 `.gitignore` 排除，不提交到仓库。
-
-| 归档 | 字节 | SHA-256 |
+| 文件（位于忽略的 `dist/public/`） | 字节 | SHA-256 |
 | --- | ---: | --- |
-| `dual-1920x1080-open-ventoy-v1.0.0.zip` | 10,259,413 | `1f7b2f89e3a87ec6ddcd79417c519f7fbe84221d367041f87abcd894c1aa45b0` |
-| `rhodes-prts-open-ventoy-v1.0.0.zip` | 8,496,106 | `09b925c20f6ae0e489e18bb47f80f11bfd9805dbf1a55946e4e6a25cf9f4de89` |
-| `talos-survey-open-ventoy-v1.0.0.zip` | 8,568,024 | `df86c409dc6c783205a7d260174417f9e325f7e8886662c8e26a7d91a3a00590` |
+| `dual-1920x1080-open-ventoy-v2.0.0.zip` | 9,466,808 | `1b0dff0012f36e7c58a3c2dda8f4ed1ef2041b6be040aa86f1ba3c755c9366ff` |
+| `rhodes-prts-open-ventoy-v2.0.0.zip` | 7,503,256 | `36607661a8a6e0906739da411a9cdcc66359f2668001f5efccb09f6243d0c9e0` |
+| `endfield-signal-open-ventoy-v2.0.0.zip` | 7,677,282 | `5483b8395e740c475a1913869866ff4ff29eb8dd6cf5c710c3144575f0a98d16` |
 
-`npm run verify` 从磁盘读取这三个 ZIP 并核对：
+本地 archive 同版重建也通过校验（`private/dist/`，不随公开树发布）：`rhodes-prts-ventoy-v2.0.0.zip` 10,729,879 B、`endfield-signal-ventoy-v2.0.0.zip` 8,965,305 B、`dual-1920x1080-ventoy-v2.0.0.zip` 12,552,119 B。哈希列在同目录被忽略的 `SHA256SUMS.txt`；私有素材、装配名单与来源记录不写进公开文档。
 
-- `dist/public/SHA256SUMS.txt` 每行由 64 位小写十六进制哈希、两个空格和 `.zip` 文件名组成；目录中的 ZIP 集合与清单完全一致，重算的哈希一致。
-- `manifest.json` 使用 `grub-atelier.release/1`，`edition` 为 `open`，目标说明含 `Ventoy 1.1.19`；清单条目的路径存在，字节数和 SHA-256 相等。
-- 每个主题有 44 个文件；背景 PNG 为对应的 1920×1080 或 1280×720 并能解码；39 张九宫格与滑块 PNG 可解码；3 个 PF2 均大于 1024 字节。`theme.txt` 包含所需引用，六个占位符各出现一次；预设中的主题路径和字体引用都指向同一主题的条目。
-- 三个 ZIP 均为 97 个条目，对应 `single-rhodes`、`single-talos`、`dual`；所有报告都是 `edition: "open"`，主题 ID 仅含 Open Edition。
+## 官方 Ventoy 实际画面
 
-```text
-ZIP（97 个条目，固定时间戳和顺序）
-├── ventoy/themes/：2 个主题 × 44 文件 = 88
-│   └── 每主题：theme.txt 1、background.png 1、fonts/ 3、PNG 切片与滑块 39
-│       └── 切片与滑块：menu 9、item 9、select 9、terminal_box 9、slider 3
-├── presets/<name>.ventoy.json：1
-├── tools/grub-atelier-install.mjs：1
-├── manifest.json：1
-├── README.txt：1
-├── LICENSE：1
-└── licenses/OFL-*.txt：4
-```
+公开截图已全部替换为最终 v2 实拍。测试在隔离虚拟盘进行，不改动实体 U 盘。
 
-## 公开截图与运行时边界
+| 证据 | 观察 |
+| --- | --- |
+| [Open Rhodes 1920×1080](screenshots/open-rhodes-1920x1080.png) | 第一项蓝青选中，冷白磁贴与橙短线可辨；长中英混合名硬裁不出框；右侧滑块随列表出现；底部英文热键在暗玻璃条内完整 |
+| [Open Endfield 1920×1080](screenshots/open-endfield-1920x1080.png) | 石墨行与黄楔选中；原创观测盘、标题与右装饰无遮挡；热键和状态行不压右侧归档编号 |
+| [Open Rhodes 1280×720](screenshots/open-rhodes-1280x720.png) | 单主题预设换档测试；标题牌、五行、滑块与底部文字采用独立 720 排版，热键通过放大复核完整 |
+| [Open Endfield 1280×720](screenshots/open-endfield-1280x720.png) | 独立 720 背景和 20/14/12 px 字体；另以 `d w r i u` 启用状态变量，两列文字与底部热键无相互覆盖 |
 
-公开仓库中的位图白名单只有以下四张，均为 QEMU/OVMF 下 Ventoy 1.1.19 UEFI 菜单的帧缓冲截图，不是设计稿：
+另在隔离盘核对：F5 Tools 子菜单继承主题切片和字体；从清单选中另一主题后背景、着色器切片、文字立即切换，同会话可手工换装。最终双主题包注册两套 1080p；F5 列表显示原生主题路径并按其宽度裁剪。
 
-- [open-rhodes-1920x1080.png](screenshots/open-rhodes-1920x1080.png)：Rhodes，1920×1080 默认启动菜单。
-- [open-talos-1920x1080.png](screenshots/open-talos-1920x1080.png)：Talos，1920×1080，经 F5 Theme Select 切换。
-- [open-rhodes-1280x720.png](screenshots/open-rhodes-1280x720.png)：Rhodes，1280×720。
-- [open-talos-1280x720.png](screenshots/open-talos-1280x720.png)：Talos，1280×720。
+运行变量在最终 Open 两套主题上均实际展开：`@VTOY_HOTKEY_TIP@` 常显；`d`→`[Memdisk]`、`i`→`Compatible Mode`、`r`→`GRUB2 Mode`、`w`→`WIMBOOT Mode`、`u`→`UEFI FS`。这是 Ventoy 自身状态字，不表示本项目验证过各模式引导结果。英文环境中 Endfield 两列与 Rhodes 单行都通过；中文 zh_CN 的热键在私有池验证过字形覆盖，不把语言切换说成已对最终公开包逐句复测。
 
-两张 720p 截图通过测试盘的 `gfxmode` 设为 `1280x720` 得到；同一帧内可见热键提示行和 `[Memdisk]`、`Compatible Mode`、`GRUB2 Mode`、`WIMBOOT Mode`、`UEFI FS` 五个状态标签，未遮挡菜单。该设置不改变单风格包的发布预设（`gfxmode: "1920x1080,1280x720"`、`resolution_fit: 1`），也不代表已测试物理 720p 显示器的 EDID 协商。
+倒计时只在测试盘临时写入 `control: [{ "VTOY_MENU_TIMEOUT": "30" }]`；正式预设不含该项。两套 1080p 主题均看到进度填充与剩余秒数变化：FROST DOCK 为蓝青填充暖字，SIGNAL FIELD 为黄色填充、浅灰轨、墨字。截图时取到不同的剩余时间，说明数字由运行时更新。
 
-已知边界：Ventoy 1.1.19 对小数形式的 `ventoy_top` 报 `unrecognized number`，公开预设使用整数 `2%`。
+## 自备图与许可测试
 
-公开运行证据仅限于上述四张截图，即 QEMU/OVMF 下 Ventoy 1.1.19 UEFI 的 1920×1080 菜单实拍，以及测试盘强制 `gfxmode=1280x720` 的 720p 截图；其余检查是公开源码与公开测试夹具上的静态检查或自动化测试。
+自动测试用合成的渐变不透明图及带透明通道的剪影，不改动其源字节，核对载入元数据、误格式/超限拒绝、四种主题×透明度输出、opaque PNG 与尺寸、包名/预设/ARTWORK 记录/哈希。样张仅存于忽略的测试目录，不进入仓库或发布包。实际自备图在真实固件的显示仍属用户自行预览范围；自动测试只说明合成、打包与结构契约成立。
 
-## 未验证范围
+## 本地说明
 
-物理 U 盘性能、各厂商固件与 Secure Boot 策略、其他分辨率或宽高比、其他 Ventoy 版本、Windows/WinPE、memdisk 或 ISO EFI 驱动的实际引导、完整操作系统安装，以及远端 GitHub Actions 或签名发布。本记录不构成物理硬件矩阵。
+发布工作流仅构建 Open Edition；它是否在 GitHub 托管环境运行，以仓库 Actions 状态为准，本记录只报告本地证据。GitHub-hosted 运行器的 KVM 可用性、真实硬件与物理移动盘的加载时延未测。

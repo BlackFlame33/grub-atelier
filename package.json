@@ -1,9 +1,9 @@
 {
-  "name": "rhodes-talos-grub-atelier",
-  "version": "1.0.0",
+  "name": "grub-atelier",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "A reproducible Ventoy GRUB theme atelier: typography, nine-slice UI, art direction and verified release packaging.",
+  "description": "GRUB ATELIER: two Ventoy GRUB theme design systems with original Open artwork, optional owner-supplied illustrations and reproducible release builds.",
   "license": "MIT",
   "engines": {
     "node": ">=22.18.0"

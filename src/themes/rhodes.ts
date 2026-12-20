@@ -1,126 +1,107 @@
-import type { ThemeSpec } from "../core/types";
+import type { InfoSlot, ThemeLayout, ThemeSpec } from "../core/types";
+import { frostDockGeometry } from "../render/geometry";
 
-/** RHODES ISLAND // PRTS — a clean-room medical telemetry terminal. */
+/** FROST DOCK: cool, translucent cards for a Rhodes Island / PRTS boot console. */
+const runtimeName = (style: "Bold" | "Regular", size: number): string =>
+  `Noto Sans SC ${style} ${size} ${style} ${size}`;
+
+const STATE = "#9CC5CA";
+function layout(width: number, height: number): ThemeLayout {
+  const g = frostDockGeometry(width, height);
+  const hd = height === 720;
+  const menuPx = hd ? 20 : 30;
+  const infoPx = hd ? 14 : 20;
+  const hotkeyPx = hd ? 12 : 18;
+  const progressPx = hd ? 14 : 18;
+  const menuFont = runtimeName("Bold", menuPx);
+  const infoFont = runtimeName("Regular", infoPx);
+  const hotkeyFont = runtimeName("Regular", hotkeyPx);
+  const stateNames: Array<[InfoSlot["variable"], number]> = [
+    ["VTOY_MEM_DISK", 0],
+    ["VTOY_ISO_RAW", 1],
+    ["VTOY_GRUB2_MODE", 2],
+    ["VTOY_WIMBOOT_MODE", 3],
+    ["VTOY_ISO_UEFI_DRV", 4],
+  ];
+  const info: InfoSlot[] = [
+    {
+      variable: "VTOY_HOTKEY_TIP",
+      left: g.hotkey.x,
+      top: g.hotkey.top,
+      color: "#C8E4E1",
+    },
+    ...stateNames.map(([variable, i]) => ({
+      variable,
+      left: g.stateSlots[i] ?? g.mx,
+      top: g.statesTop,
+      color: STATE,
+    })),
+  ];
+  return {
+    width,
+    height,
+    menu: {
+      left: g.menuBox.x,
+      top: g.menuBox.y,
+      width: g.menuBox.w,
+      height: g.menuBox.h,
+      itemHeight: g.itemHeight,
+      itemSpacing: g.itemSpacing,
+      itemPadding: 0,
+      fontPx: menuPx,
+      itemColor: "#102A33",
+      selectedItemColor: "#F8FEFF",
+    },
+    itemFont: menuFont,
+    infoFont,
+    infoFontPx: infoPx,
+    hotkeyFont,
+    hotkeyFontPx: hotkeyPx,
+    progressFont: runtimeName("Regular", progressPx),
+    info,
+    progress: {
+      left: g.progress.x,
+      top: g.progress.y,
+      width: g.progress.w,
+      height: g.progress.h,
+      textColor: "#FFD2B8",
+      fill: "#0A7F98",
+      track: "#0B2230",
+      border: "#2F7284",
+    },
+    terminal: {
+      left: g.terminal.x,
+      top: g.terminal.y,
+      width: g.terminal.w,
+      height: g.terminal.h,
+    },
+    ventoy: { left: "77%", top: "2%", color: "#A6CDD1" },
+  };
+}
+
 export const rhodes: ThemeSpec = {
   key: "rhodes",
   slug: "rhodes-prts",
-  title: "RHODES ISLAND // PRTS",
-  subtitle: "PRTS Operator Terminal",
-  tagline: "A quiet terminal for the long night.",
+  title: "RHODES ISLAND // PRTS — FROST DOCK",
+  subtitle: "罗德岛终端 · 冷白磁贴 / Frost Dock",
+  tagline: "Quiet glass tiles in the long night.",
   palette: {
-    ink: "#071116",
-    slate: "#0B1C24",
-    bone: "#F1F3EC",
-    muted: "#8AA6A9",
-    primary: "#63E6D6",
-    accent: "#FF6B35",
-    cool: "#2D7F93",
+    ink: "#0A2231",
+    slate: "#0B2230",
+    bone: "#F8FCFF",
+    muted: "#9CC5CA",
+    primary: "#0BAED1",
+    accent: "#FF6A2D",
+    cool: "#45D3E6",
   },
   fonts: {
-    display: "Rajdhani",
-    displayWeight: 600,
-    micro: "IBM Plex Mono",
-    microWeight: 500,
+    display: "Noto Sans SC",
+    displayWeight: 700,
+    micro: "Rajdhani",
+    microWeight: 600,
     menuFamily: "Noto Sans SC",
   },
-  layouts: {
-    "1920x1080": {
-      width: 1920,
-      height: 1080,
-      menu: {
-        left: 1136,
-        top: 318,
-        width: 688,
-        height: 520,
-        itemHeight: 58,
-        itemSpacing: 8,
-        itemPadding: 18,
-        fontPx: 32,
-        itemColor: "#B9CFCC",
-        selectedItemColor: "#041B1D",
-      },
-      itemFont: "Noto Sans SC Medium 32",
-      infoFont: "Noto Sans SC Regular 22",
-      infoFontPx: 22,
-      hotkeyFont: "Noto Sans SC Regular 18",
-      hotkeyFontPx: 18,
-      info: [
-        { variable: "VTOY_HOTKEY_TIP", left: 1136, top: 926, color: "#B9E7DF" },
-        { variable: "VTOY_MEM_DISK", left: 1136, top: 956, color: "#8FB9B8" },
-        { variable: "VTOY_ISO_RAW", left: 1136, top: 984, color: "#8FB9B8" },
-        { variable: "VTOY_GRUB2_MODE", left: 1482, top: 956, color: "#8FB9B8" },
-        {
-          variable: "VTOY_WIMBOOT_MODE",
-          left: 1482,
-          top: 984,
-          color: "#8FB9B8",
-        },
-        {
-          variable: "VTOY_ISO_UEFI_DRV",
-          left: 1482,
-          top: 1012,
-          color: "#8FB9B8",
-        },
-      ],
-      progress: {
-        left: 1136,
-        top: 856,
-        width: 688,
-        height: 28,
-        textColor: "#FFD2B8",
-      },
-      terminal: { left: 1118, top: 104, width: 734, height: 878 },
-      ventoy: { left: "77%", top: "2%", color: "#7EA8AA" },
-    },
-    "1280x720": {
-      width: 1280,
-      height: 720,
-      menu: {
-        left: 760,
-        top: 212,
-        width: 460,
-        height: 355,
-        itemHeight: 40,
-        itemSpacing: 5,
-        itemPadding: 14,
-        fontPx: 24,
-        itemColor: "#B9CFCC",
-        selectedItemColor: "#041B1D",
-      },
-      itemFont: "Noto Sans SC Medium 24",
-      infoFont: "Noto Sans SC Regular 16",
-      infoFontPx: 16,
-      hotkeyFont: "Noto Sans SC Regular 12",
-      hotkeyFontPx: 12,
-      info: [
-        { variable: "VTOY_HOTKEY_TIP", left: 760, top: 619, color: "#B9E7DF" },
-        { variable: "VTOY_MEM_DISK", left: 760, top: 640, color: "#8FB9B8" },
-        { variable: "VTOY_ISO_RAW", left: 760, top: 660, color: "#8FB9B8" },
-        { variable: "VTOY_GRUB2_MODE", left: 990, top: 640, color: "#8FB9B8" },
-        {
-          variable: "VTOY_WIMBOOT_MODE",
-          left: 990,
-          top: 660,
-          color: "#8FB9B8",
-        },
-        {
-          variable: "VTOY_ISO_UEFI_DRV",
-          left: 990,
-          top: 680,
-          color: "#8FB9B8",
-        },
-      ],
-      progress: {
-        left: 760,
-        top: 570,
-        width: 460,
-        height: 22,
-        textColor: "#FFD2B8",
-      },
-      terminal: { left: 746, top: 62, width: 490, height: 620 },
-      ventoy: { left: "77%", top: "2%", color: "#7EA8AA" },
-    },
-  },
+  layouts: { "1920x1080": layout(1920, 1080), "1280x720": layout(1280, 720) },
   archiveArt: {
     id: "amiya-in-a-myriad-of-universes",
     filename: "amiya-archive-a.png",
@@ -134,6 +115,6 @@ export const rhodes: ThemeSpec = {
     sourceUrl:
       "https://web.hycdn.cn/upload/image/20251223/a62fe63ecd62dfbc205d4b31f627d7cb.png",
     rights:
-      "© HYPERGRYPH. Official promotional illustration, retrieved from the official Arknights site. Local, non-commercial archive use only; not covered by this repository MIT licence.",
+      "© HYPERGRYPH. Official illustration; private archive use only, not covered by MIT.",
   },
 };

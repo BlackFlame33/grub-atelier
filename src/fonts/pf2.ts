@@ -13,7 +13,7 @@ import type { ThemeLayout } from "../core/types";
 export const PROJECT_ROOT = path.resolve(import.meta.dirname, "../..");
 export const PF2_CACHE = path.join(PROJECT_ROOT, ".cache", "pf2");
 const NOTO_DIR = path.join(PROJECT_ROOT, "assets", "fonts");
-export type NotoWeight = "Medium" | "Regular";
+export type NotoWeight = "Bold" | "Regular";
 
 export interface Pf2Request {
   weight: NotoWeight;
@@ -26,13 +26,13 @@ export function pf2Requests(layout: ThemeLayout): {
   hotkey: Pf2Request;
 } {
   const parse = (name: string, weight: NotoWeight): Pf2Request => {
-    const m = /^Noto Sans SC (Medium|Regular) (\d+)$/.exec(name);
+    const m = /^Noto Sans SC (Bold|Regular) (\d+) \1 \2$/.exec(name);
     if (!m || m[1] !== weight)
       throw new Error(`Unexpected PF2 font descriptor: ${name}`);
     return { weight, sizePx: Number(m[2]), name };
   };
   return {
-    menu: parse(layout.itemFont, "Medium"),
+    menu: parse(layout.itemFont, "Bold"),
     info: parse(layout.infoFont, "Regular"),
     hotkey: parse(layout.hotkeyFont, "Regular"),
   };
@@ -48,9 +48,13 @@ function toWsl(p: string): string {
 /** Generate (or reuse) a GRUB PF2 from the full Noto Sans SC OFL fonts via grub-mkfont. */
 export function getPf2(req: Pf2Request): Buffer {
   mkdirSync(PF2_CACHE, { recursive: true });
+  // grub-mkfont appends the source face style to the name passed with -n.
+  // Pass the short Pango-style name once; GRUB then exposes e.g. "Noto Sans SC Bold 30 Bold 30",
+  // which is the doubled full name referenced by item_font and friends.
+  const mkName = `Noto Sans SC ${req.weight} ${req.sizePx}`;
   const file = path.join(
     PF2_CACHE,
-    `NotoSansSC-${req.weight}-${req.sizePx}.pf2`,
+    `NotoSansSC-${req.weight}-${req.sizePx}-full.pf2`,
   );
   if (existsSync(file) && statSync(file).size > 1024) return readFileSync(file);
   const source = path.join(NOTO_DIR, `NotoSansSC-${req.weight}.otf`);
@@ -72,7 +76,7 @@ export function getPf2(req: Pf2Request): Buffer {
         "-o",
         toWsl(tmp),
         "-n",
-        req.name,
+        mkName,
         toWsl(source),
       ];
       execFileSync("wsl.exe", args, {
@@ -82,7 +86,7 @@ export function getPf2(req: Pf2Request): Buffer {
     } else {
       execFileSync(
         "grub-mkfont",
-        ["-s", String(req.sizePx), "-o", tmp, "-n", req.name, source],
+        ["-s", String(req.sizePx), "-o", tmp, "-n", mkName, source],
         { stdio: ["ignore", "pipe", "pipe"], timeout: 120_000 },
       );
     }
@@ -97,7 +101,7 @@ export function getPf2(req: Pf2Request): Buffer {
       /* diagnostic only */
     }
     throw new Error(
-      `grub-mkfont failed for ${req.name}. Install grub-mkfont (grub-common). On Windows, run inside WSL Ubuntu with GRUB tools installed or set GRUB_ATELIER_WSL_DISTRO. Cause: ${String(error)}`,
+      `grub-mkfont failed for ${mkName}. Install grub-mkfont (grub-common). On Windows, run inside WSL Ubuntu with GRUB tools installed or set GRUB_ATELIER_WSL_DISTRO. Cause: ${String(error)}`,
     );
   }
 }

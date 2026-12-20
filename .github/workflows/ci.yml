@@ -56,7 +56,7 @@ jobs:
       - name: Upload Open Edition release candidates
         uses: actions/upload-artifact@v4
         with:
-          name: grub-atelier-open-v1.0.0
+          name: grub-atelier-open-v2.0.0
           path: |
             dist/public/*.zip
             dist/public/SHA256SUMS.txt

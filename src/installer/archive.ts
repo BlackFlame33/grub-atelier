@@ -99,7 +99,7 @@ export async function loadPackageArchive(
     !isRecord(parsed) ||
     parsed.schema !== "grub-atelier.release/1" ||
     typeof parsed.edition !== "string" ||
-    !["open", "archive"].includes(parsed.edition) ||
+    !["open", "archive", "custom"].includes(parsed.edition) ||
     !isRecord(parsed.files) ||
     typeof parsed.preset !== "string" ||
     !Array.isArray(parsed.themes)
