@@ -1,3 +1,5 @@
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { renderSignalField } from "../src/render/signal-field";
@@ -49,7 +51,33 @@ describe("SIGNAL FIELD concrete survey system", () => {
     const layout = THEMES.endfield.layouts["1280x720"];
     if (!layout) throw new Error("Missing Endfield 1280x720 layout");
     const open = await renderSignalField(THEMES.endfield, layout, "open");
-    const archive = await renderSignalField(THEMES.endfield, layout, "archive");
+    // Exercise the Archive slot with a synthetic transparent cut-out so the
+    // public test suite never depends on the private licensed illustration.
+    const previousArtDir = process.env.ARKNIGHTS_ARCHIVE_ART_DIR;
+    await mkdir(".cache", { recursive: true });
+    const fixtureDir = await mkdtemp(path.join(".cache", "signal-field-art-"));
+    let archive: Awaited<ReturnType<typeof renderSignalField>>;
+    try {
+      await sharp({
+        create: {
+          width: 32,
+          height: 32,
+          channels: 4,
+          background: { r: 0, g: 0, b: 0, alpha: 0 },
+        },
+      })
+        .png()
+        .toFile(path.join(fixtureDir, "perlica-official.png"));
+      process.env.ARKNIGHTS_ARCHIVE_ART_DIR = fixtureDir;
+      archive = await renderSignalField(THEMES.endfield, layout, "archive");
+    } finally {
+      if (previousArtDir === undefined) {
+        delete process.env.ARKNIGHTS_ARCHIVE_ART_DIR;
+      } else {
+        process.env.ARKNIGHTS_ARCHIVE_ART_DIR = previousArtDir;
+      }
+      await rm(fixtureDir, { recursive: true, force: true });
+    }
     expect(open.assets.size).toBe(39);
     expect(archive.assets.size).toBe(39);
     for (const png of [open.background, archive.background]) {

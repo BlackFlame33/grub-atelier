@@ -37,4 +37,6 @@
 
 ## 本地说明
 
+ZIP 的条目顺序与时间戳固定；但字体位图由各环境的 `grub-mkfont` 生成，图像库与平台版本也可能引入编码差异，因此不同环境重建出的 ZIP 哈希可能不同。每个 GitHub Release 附带的 `SHA256SUMS.txt` 是该次发布产物的校验依据；上表是本次 Windows 本地构建记录，不应当作其它环境重建的预期哈希。SIGNAL FIELD 的 Archive 中性配色断言使用临时的合成透明占位图，不读取私有插画；真实 Archive 素材的证据仍来自上表实拍与本地私有构建。
+
 发布工作流仅构建 Open Edition；它是否在 GitHub 托管环境运行，以仓库 Actions 状态为准，本记录只报告本地证据。GitHub-hosted 运行器的 KVM 可用性、真实硬件与物理移动盘的加载时延未测。
