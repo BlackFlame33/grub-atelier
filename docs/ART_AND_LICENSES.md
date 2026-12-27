@@ -6,14 +6,15 @@
 
 ## 三类内容
 
-1. **原创代码与原创美术（MIT）**：TypeScript 源码、生成脚本、测试、安装器、文档，以及 Open Edition 的 15 个分辨率背景和切片图形。包括 FROST DOCK 的六节点轨道、心电脉冲与几何网格，以及 SIGNAL FIELD 的观测盘、四角星、山脊、行星、轨道、网格和几何文字编排。它们由本仓库渲染器绘制，可按根 [LICENSE](../LICENSE) 复用、修改和再分发。
+1. **原创代码与原创美术（MIT）**：TypeScript 源码、生成脚本、测试、安装器、文档，以及 Open Edition 的 15 个分辨率背景和切片图形。包括 FROST DOCK 的六节点轨道、心电脉冲与几何网格，以及 SIGNAL FIELD 的等高线地形场、中性卡片、信号黄斜切带和几何文字编排。它们由本仓库渲染器绘制，可按根 [LICENSE](../LICENSE) 复用、修改和再分发。
 2. **自备插画（不自动获得许可）**：`artwork --image` 读取的源图归原权利人。工具只读取本地源图做合成，不改写原文件，也不把源图打进 ZIP 或提交到仓库；`dist/custom/` 的输出同样不进入公开提交。生成 PNG 已嵌入插画像素，ZIP 内的 `ARTWORK.txt` 与 `manifest.artwork` 把插画排除在 MIT 范围外。项目不会因为处理过图片而取得版权；是否公开或分享，由使用者核查授权。
-3. **OFL 字体**：每份发行包在 `licenses/` 下附带五个 OFL 许可文本，包括当前构建没有引用的字体许可。GRUB 实际加载的 PF2 由 Noto Sans SC 的 Bold、Regular 源字重生成；标题、辅助字与微字使用的字体在背景阶段栅格化。字体及其衍生位图仍遵守各自的 OFL，不因嵌入文件或转成位图而变成 MIT 内容。
+3. **OFL 字体**：每份发行包在 `licenses/` 下附带六个 OFL 许可文本，包括当前构建没有引用的字体许可。GRUB 实际加载的 PF2 由 Noto Sans SC 的 Bold、Regular 源字重生成；标题、辅助字与微字使用的字体在背景阶段栅格化。字体及其衍生位图仍遵守各自的 OFL，不因嵌入文件或转成位图而变成 MIT 内容。
 
 | 字体 | 仓库源文件 | 当前用途 | 许可文本与来源 |
 | --- | --- | --- | --- |
-| Archivo Black | `ArchivoBlack-Regular.ttf` | Endfield 大标题、编号 | `assets/fonts/OFL-ArchivoBlack.txt`；Google Fonts `ofl/archivoblack`；版权声明保留在 OFL 文件中 |
-| Rajdhani | SemiBold、Medium、Regular | 两套背景的辅助标题、英文小标、罗马标注 | `assets/fonts/OFL-Rajdhani.txt`；Indian Type Foundry，Google Fonts `ofl/rajdhani` |
+| Saira | ExtraBold、SemiBold 静态实例（取自 Saira 可变字体） | Endfield 大标题、副题、标签与编号 | `assets/fonts/OFL-Saira.txt`；Google Fonts `ofl/saira`；版权声明保留在 OFL 文件中 |
+| Archivo Black | `ArchivoBlack-Regular.ttf` | 当前 Endfield 15 档版式不引用；许可文本仍随仓库和发行包保留 | `assets/fonts/OFL-ArchivoBlack.txt`；Google Fonts `ofl/archivoblack`；版权声明保留在 OFL 文件中 |
+| Rajdhani | SemiBold、Medium、Regular | Rhodes 背景的辅助标题、英文小标、罗马标注 | `assets/fonts/OFL-Rajdhani.txt`；Indian Type Foundry，Google Fonts `ofl/rajdhani` |
 | IBM Plex Mono | Medium、Regular | Endfield 与部分 Rhodes 背景的技术微字 | `assets/fonts/OFL-IBMPlexMono.txt`；IBM Corp.，保留字体名 “Plex”，Google Fonts `ofl/ibmplexmono` |
 | Noto Sans SC | Bold、Medium、Regular 源字重 | GRUB 菜单、信息、热键、进度的 PF2；背景中文大字也使用 | `assets/fonts/OFL-NotoSansSC.txt`；Google Fonts `ofl/notosanssc` |
 | Barlow Condensed | Bold、SemiBold、Medium | 当前 15 档版式不引用；许可文本仍随仓库和发行包保留 | `assets/fonts/OFL-BarlowCondensed.txt`；保留上游声明 |

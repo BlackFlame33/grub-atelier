@@ -47,7 +47,7 @@ describe.skipIf(!existsSync(path.join(publicDir, "SHA256SUMS.txt")))(
         expect(r.entries).toBe(
           r.themes.length * 41 +
             presetFonts(r.kind as PackageKind, "open").length +
-            10,
+            11, // licence, six font licences, README, preset, manifest, installer
         );
       expect(reports.every((r) => r.themes.length >= RESOLUTIONS.length)).toBe(
         true,
@@ -88,7 +88,7 @@ describe.skipIf(!existsSync(path.join(archiveDir, "SHA256SUMS.txt")))(
         expect(r.entries).toBe(
           r.themes.length * 41 +
             presetFonts(r.kind as PackageKind, "archive").length +
-            10,
+            11, // licence, six font licences, README, preset, manifest, installer
         );
       expect(reports.every((r) => r.themes.length >= RESOLUTIONS.length)).toBe(
         true,

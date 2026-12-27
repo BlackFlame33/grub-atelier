@@ -18,6 +18,8 @@ export const DISPLAY_FONT_FILES = [
   "IBMPlexMono-Medium.ttf",
   "IBMPlexMono-Regular.ttf",
   "ArchivoBlack-Regular.ttf",
+  "Saira-ExtraBold.ttf",
+  "Saira-SemiBold.ttf",
   "NotoSansSC-Bold.otf",
   "NotoSansSC-Regular.otf",
 ].map((name) => path.join(FONT_DIR, name).replaceAll("\\", "/"));

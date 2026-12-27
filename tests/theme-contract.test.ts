@@ -26,9 +26,18 @@ describe("v3 responsive theme design systems", () => {
       accent: "#FF6A2D",
     });
     expect(THEMES.endfield.palette).toMatchObject({
-      ink: "#111815",
-      primary: "#FFE900",
-      accent: "#FF7A3D",
+      ink: "#191919",
+      bone: "#F2F2F2",
+      primary: "#F2E200",
+      accent: "#D9C700",
+      cool: "#CFCFCF",
+    });
+    expect(THEMES.endfield.fonts).toMatchObject({
+      display: "Saira",
+      displayWeight: 800,
+      micro: "Saira",
+      microWeight: 600,
+      menuFamily: "Noto Sans SC",
     });
     for (const spec of THEME_LIST) {
       expect(THEMES[spec.key]).toBe(spec);
@@ -157,7 +166,7 @@ describe("v3 responsive theme design systems", () => {
     it("emits GRUB grammar and the exact palette roles used by the runtime", () => {
       expect(text).not.toMatch(/^\s*(bar_style|highlight_style)\s*=/m);
       expect(text).toContain(
-        `desktop-color: "${spec.key === "rhodes" ? "#0D2B3B" : "#F4F5EE"}"`,
+        `desktop-color: "${spec.key === "rhodes" ? "#0D2B3B" : "#F2F2F2"}"`,
       );
       expect(text).toContain('desktop-image: "background.png"');
       expect(text).toContain('terminal-box: "terminal_box_*.png"');
@@ -201,7 +210,7 @@ describe("v3 responsive theme design systems", () => {
     expect(e.menu.left).toBeLessThan(100);
     expect(e.menu.selectedItemColor).not.toBe(r.menu.selectedItemColor);
     expect(r.progress.track).toBe("#0B2230");
-    expect(e.progress.track).toBe("#C4CEC3"); // light track keeps ink text readable on both sides of the growing fill
+    expect(e.progress.track).toBe("#D9D9D9"); // light track keeps ink text readable on both sides of the growing fill
     expect(r.terminal.width).toBe(e.terminal.width);
   });
 

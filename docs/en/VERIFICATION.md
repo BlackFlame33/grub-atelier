@@ -1,17 +1,17 @@
 # Verification record
 
-[简体中文（主稿）](../VERIFICATION.md) · Recorded 2026-12-21 Asia/Shanghai against final2.0.0 source/artifacts and official Ventoy1.1.19.
+[简体中文（主稿）](../VERIFICATION.md) · Recorded 2026-12-27 Asia/Shanghai against final 3.0.0 source/artifacts, the Endfield rework and official Ventoy 1.1.19.
 
-- `npm run build:all`: exit0. Three Open and three local Archive v2.0.0 ZIPs; 98 entries each,44 files per theme.
-- `npm run verify` and `verify:private`: exit0 for SHA256SUMS, manifests, sizes, PNG decode/alpha policy, PF2 references, presets.
-- `npm run check`: exit0; Biome, TypeScript and Vitest: **5 files,52 tests** (theme contract19, packaging15, public boundary11, release artifacts2, custom artwork5).
-- `npm run audit:public`: exit0; only four allowlisted original-art Open runtime captures are accepted as raster payloads.
+- `npm run build:all`: exit 0. Three Open and three local Archive v3.0.0 ZIPs; both theme families have 15 native layouts and 41 files per theme directory.
+- `npm run verify` and `verify:private`: exit 0 for SHA256SUMS, manifests, sizes, PNG decode/alpha policy, PF2 references, presets and licence entries.
+- `npm run check`: exit 0; Biome, TypeScript and Vitest: **6 files, 159 tests** (theme contract 123, packaging 15, public boundary 11, release artifacts 2, custom artwork 6, SIGNAL FIELD terrain/palette 2).
+- `npm run audit:public`: exit 0; only four allowlisted original-art Open runtime captures are accepted as raster payloads.
 
 Final Open artifacts in ignored `dist/public/` (bytes and SHA-256):
-- dual 9,466,808 — `1b0dff0012f36e7c58a3c2dda8f4ed1ef2041b6be040aa86f1ba3c755c9366ff`
-- Rhodes single 7,503,256 — `36607661a8a6e0906739da411a9cdcc66359f2668001f5efccb09f6243d0c9e0`
-- Endfield single 7,677,282 — `5483b8395e740c475a1913869866ff4ff29eb8dd6cf5c710c3144575f0a98d16`
+- `dual-responsive-open-ventoy-v3.0.0.zip` 39,525,112 — `067c069c9b2b580f5ae30001c0c6d341193bd1ff32b9ff7c044f9cc642bd8fe8`
+- `rhodes-prts-open-ventoy-v3.0.0.zip` 30,122,521 — `3f35476d1445dd412030e18b86d9672ae2242c97838451102ab13a6735df867f`
+- `endfield-signal-open-ventoy-v3.0.0.zip` 35,052,918 — `d69913d984b1ee423ae2e4d5668e1a9606de62b7cb3a50a741c60d137c40994c`
 
-Local Archive v2 outputs also verified: Rhodes10,729,879 B; Endfield8,965,305 B; dual12,552,119 B. Their private details stay ignored.
+Local Archive v3 outputs also verified: Rhodes 65,119,747 B; Endfield 48,621,915 B; dual 88,091,446 B. Their private details and SHA256SUMS stay ignored.
 
-Actual captures of both Open themes at1080p and forced native720p are linked from README; QA temp VM also exercised five rows, bottom scrollbar, F5 manual switching, d/w/r/i/u status expansion and a temporary30-second timeout. Progress fill and remaining seconds change; FROST DOCK uses teal fill/warm text, SIGNAL FIELD yellow fill/light-grey track/ink text. Shipped presets contain no timeout. 720p images are from changing test-disk gfxmode, not physical monitor EDID. The final archive and final custom packages were not run end-to-end in VM; custom synthetic inputs and rendered outputs were tested automatically and visually reviewed only. Local results are not a claim about GitHub Actions or real USB boot timing.
+Actual Endfield captures from official Ventoy 1.1.19 QEMU/OVMF UEFI: Open 1920×1080, forced native 1280×720, and a local Archive single-theme 1920×1080 run (five fixture ISOs, forward yellow selection, neutral rounded cards, Saira typography, contour survey on Open and the licensed Perlica illustration on Archive). The private Archive evidence stays in ignored `.cache/vm/endfield-archive-1080.png`. The 720p capture comes from changing test-disk gfxmode, not physical monitor EDID. F5 switching, scrolling, runtime status variables and countdown were not rerun for this Endfield rework, and the Rhodes captures were not refreshed. Custom synthetic inputs and outputs were tested automatically across opaque/transparent and multiple native sizes, not captured in firmware. Local results are not a claim about GitHub Actions or real USB boot timing.

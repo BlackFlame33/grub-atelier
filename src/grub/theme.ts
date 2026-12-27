@@ -19,7 +19,7 @@ export function renderThemeTxt(spec: ThemeSpec, layout: ThemeLayout): string {
     "# Runtime fonts are bundled PF2 bitmaps derived from the OFL Noto Sans SC faces.",
     "",
     'desktop-image: "background.png"',
-    `desktop-color: "${frost ? "#0D2B3B" : "#F4F5EE"}"`,
+    `desktop-color: "${frost ? "#0D2B3B" : "#F2F2F2"}"`,
     'title-text: " "',
     'terminal-box: "terminal_box_*.png"',
     `terminal-font: ${q(layout.infoFont)}`,

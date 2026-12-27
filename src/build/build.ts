@@ -301,6 +301,7 @@ async function makePackage(
     "OFL-IBMPlexMono.txt",
     "OFL-BarlowCondensed.txt",
     "OFL-NotoSansSC.txt",
+    "OFL-Saira.txt",
   ]) {
     const f = path.join(PROJECT_ROOT, "assets/fonts", name);
     if (existsSync(f))

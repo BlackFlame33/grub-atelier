@@ -243,7 +243,9 @@ export function signalFieldPlan(
     protoY: subY - u(4),
     protoFontPx: 34 * s * kx,
     protoSpacing: 3 * s * kx,
-    terminalX: left + u(500),
+    // Leave a clear optical pause after PROTOCOL. Rajdhani had narrower caps;
+    // Saira Wide needs ~30 px more room before TERMINAL at the 1080p reference.
+    terminalX: left + u(556),
   };
   const hotkeySquare = { x: left + u(2), y: hotkeyTop + u(14), size: u(9) };
 

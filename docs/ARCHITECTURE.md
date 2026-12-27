@@ -26,6 +26,7 @@ ZIP -> 安装器写入 Ventoy 数据分区 -> GRUB 启动时读取 theme.txt
 | `src/themes/rhodes.ts`、`src/themes/endfield.ts` | 两套主题的 token、`layoutFor()` 与 15 项 `layouts` |
 | `src/render/frost-dock-geometry.ts`、`src/render/signal-field-geometry.ts` | FROST DOCK / SIGNAL FIELD 的响应式几何 |
 | `src/render/frost-dock.ts`、`src/render/signal-field.ts` | 背景、插画、切片与装饰栅格化 |
+| `src/render/topography.ts` | SIGNAL FIELD 的确定性连续地形场与等高线追踪 |
 | `src/render/slices.ts`、`src/render/svg.ts` | 九宫格切片与 resvg / Sharp 输出 |
 | `src/render/custom-art.ts` | 只读载入自备图并记录来源信息 |
 | `src/fonts/pf2.ts` | 解析字体描述、调用 `grub-mkfont`、缓存并命名 PF2 |
@@ -78,9 +79,9 @@ ZIP -> 安装器写入 Ventoy 数据分区 -> GRUB 启动时读取 theme.txt
 
 **FROST DOCK** 用深青底色、冷白信息磁贴、蓝青选中态和橙色短刻线。六边形晶格、轨道、脉冲、标题牌与底部玻璃条由渲染器绘制并烘焙进背景；菜单行、标签和进度条由 GRUB 绘制。
 
-**SIGNAL FIELD** 用暖铝白网格纸与炭黑斜切舞台；选中行是右指黄楔、墨字与黑色斜杠。观测盘、四角星、山脊、行星和轨道弧在背景阶段完成，标题与编号也由字体栅格化进背景。
+**SIGNAL FIELD** 用中性混凝土白纸面与烟炭黑等高线观测场，由信号黄斜切线切分；普通行是带细灰描边的中性白圆角卡片，选中行整行填充信号黄，左侧刻线变为右指三角。Open Edition 的地形等高线由确定性连续模型生成并保留主次线层级；Archive 与 custom 在该观测场槽位合成插画。标题、标签与编号由字体栅格化进背景。
 
-背景文字使用 Archivo Black、Noto Sans SC、Rajdhani 和 IBM Plex Mono；运行时只有 Noto Sans SC 以 PF2 加载。
+背景文字使用 Saira、Noto Sans SC 与 IBM Plex Mono；运行时只有 Noto Sans SC 以 PF2 加载。Archivo Black 与 Barlow Condensed 仍作为 OFL 资源保留，当前 Endfield 输出不引用。
 
 ### 自备插画
 
@@ -138,7 +139,7 @@ ZIP -> 安装器写入 Ventoy 数据分区 -> GRUB 启动时读取 theme.txt
 
 ### 构建与校验
 
-`npm run build:public` 先用 esbuild 生成单文件安装器 `dist/bin/install.mjs`，再执行 `build --edition open`。两个主题各 15 个版式渲染到 staging，写入一个共享 PF2 bank，然后生成三个 ZIP 和 `SHA256SUMS.txt`。每个 ZIP 内有 `LICENSE`、`README.txt`、五个 OFL 许可文本、预设、主题目录，以及存在时的安装器和 `ARTWORK.txt`；`manifest.json` 最后写入，记录 schema、版本 3.0.0、edition、kind、target、preset、themes、除自身外每个文件的字节数与 SHA-256，custom 还记录 artwork 信息。
+`npm run build:public` 先用 esbuild 生成单文件安装器 `dist/bin/install.mjs`，再执行 `build --edition open`。两个主题各 15 个版式渲染到 staging，写入一个共享 PF2 bank，然后生成三个 ZIP 和 `SHA256SUMS.txt`。每个 ZIP 内有 `LICENSE`、`README.txt`、六个 OFL 许可文本、预设、主题目录，以及存在时的安装器和 `ARTWORK.txt`；`manifest.json` 最后写入，记录 schema、版本 3.0.0、edition、kind、target、preset、themes、除自身外每个文件的字节数与 SHA-256，custom 还记录 artwork 信息。
 
 ZIP 条目按名字排序，使用 fflate 等级 6 与 `new Date(2026, 11, 20, 12, 0, 0)` 的本地时间戳，不额外设置 Unix 权限位。同一输入重复构建得到相同字节。`SHA256SUMS.txt` 每行是哈希、两个空格和 ZIP 名，按整行排序。
 

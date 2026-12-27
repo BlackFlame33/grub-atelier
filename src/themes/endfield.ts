@@ -3,11 +3,11 @@ import { parseResolution, RESOLUTIONS } from "../core/types";
 import { bankedNotoPx } from "../fonts/bank";
 import { signalFieldPlan } from "../render/signal-field-geometry";
 
-/** SIGNAL FIELD: aluminium paper, graphite tiles and a signal-yellow action wedge. */
+/** SIGNAL FIELD: concrete paper, neutral charcoal field and one signal-yellow action. */
 const runtimeName = (style: "Bold" | "Regular", size: number): string =>
   `Noto Sans SC ${style} ${size} ${style} ${size}`;
 
-const STATE = "#3A4A40";
+const STATE = "#5E5E5E";
 
 /**
  * Pure, deterministic layout for any canvas accepted by the resolution parser.
@@ -37,7 +37,7 @@ export function layout(width: number, height: number): ThemeLayout {
       variable: "VTOY_HOTKEY_TIP",
       left: p.hotkey.left,
       top: p.hotkey.top,
-      color: "#25322C",
+      color: "#292929",
     },
     ...stateNames.map(([variable, left, top]) => ({
       variable,
@@ -58,8 +58,8 @@ export function layout(width: number, height: number): ThemeLayout {
       itemSpacing: p.menu.itemSpacing,
       itemPadding: 0,
       fontPx: menuPx,
-      itemColor: "#F2F2E4",
-      selectedItemColor: "#101511",
+      itemColor: "#292929",
+      selectedItemColor: "#191919",
     },
     itemFont: menuFont,
     infoFont,
@@ -73,10 +73,10 @@ export function layout(width: number, height: number): ThemeLayout {
       top: p.progress.top,
       width: p.progress.width,
       height: p.progress.height,
-      textColor: "#101511",
-      fill: "#FFE900",
-      track: "#C4CEC3",
-      border: "#45554B",
+      textColor: "#191919",
+      fill: "#F2E200",
+      track: "#D9D9D9",
+      border: "#5E5E5E",
     },
     terminal: {
       left: p.terminal.left,
@@ -87,7 +87,7 @@ export function layout(width: number, height: number): ThemeLayout {
     ventoy: {
       left: width <= 640 ? "70%" : "77%",
       top: "2%",
-      color: "#C4D8D4",
+      color: "#D9D9D9",
     },
   };
 }
@@ -96,21 +96,21 @@ export const endfield: ThemeSpec = {
   key: "endfield",
   slug: "endfield-signal",
   title: "ENDFIELD // SIGNAL FIELD",
-  subtitle: "终末地协议终端 · 工业铝白 / Signal Field",
+  subtitle: "终末地协议终端 · 日光混凝土 / Signal Field",
   tagline: "Read the field. Carry the signal.",
   palette: {
-    ink: "#111815",
-    slate: "#1B2527",
-    bone: "#F2F2E4",
-    muted: "#5F6D64",
-    primary: "#FFE900",
-    accent: "#FF7A3D",
-    cool: "#1FB7AD",
+    ink: "#191919",
+    slate: "#171717",
+    bone: "#F2F2F2",
+    muted: "#5E5E5E",
+    primary: "#F2E200",
+    accent: "#D9C700",
+    cool: "#CFCFCF",
   },
   fonts: {
-    display: "Archivo Black",
-    displayWeight: 400,
-    micro: "Rajdhani",
+    display: "Saira",
+    displayWeight: 800,
+    micro: "Saira",
     microWeight: 600,
     menuFamily: "Noto Sans SC",
   },

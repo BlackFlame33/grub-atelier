@@ -14,7 +14,7 @@
 
 FROST DOCK 把插画留作主场景，右侧用冷白磨砂磁贴承载标题和菜单。大字「终端 / BOOT MENU」是主标题牌，选中行是青蓝底白字并带橙色短线，普通行是浅底深墨字，底部热键收进暗色玻璃条。
 
-SIGNAL FIELD 用暖铝白网格纸和炭黑斜切舞台分开人物与操作区。Archivo Black 大标题、协议终端副题和石墨切角行构成信息层次；大面积信号黄只给当前选中的右指楔形。右侧的原创观测盘、轨道弧和星体是 Open Edition 的矢量插画，不读虚构数据。
+SIGNAL FIELD 用中性混凝土白与烟炭黑等高线观测场分开操作区与插画区，中间是一条信号黄斜切线。Saira 宽体大标题、协议终端副题、中性白圆角卡片与细灰描边构成瑞士工业式信息层次；选中行整行填充信号黄，左侧刻线变为右指三角。右侧 Open Edition 的原创地形场由确定性连续模型逐层描出，Archive 与自备插画则占用同一观测场位置，不读虚构数据。
 
 两套主题都通过同一个 `Artwork` 输入渲染界面。`open` 装的是项目自己画的矢量图；`archive` 只读取构建者自己的本地授权素材；`custom` 接收使用者的 PNG、JPEG 或 WebP。换的是插画槽，标题牌、菜单、切片、字体、配色语义和安装流程不变。公开仓库只有 `open` 的素材、截图和成品。
 
@@ -28,7 +28,7 @@ v3 的目录是 3840×2160、3440×1440、2560×1440、2560×1080、1920×1200�
 
 环境基线为官方 Ventoy 1.1.19。数据分区里需至少有一个 Ventoy 能识别的镜像；卷标通常是 `Ventoy`，另一分区 `VTOYEFI` 不要写。
 
-ZIP 不提交到 git。可以从 Release 下载，或本地 `npm run build:public` 后从 `dist/public/` 取。每个 ZIP 自带安装器，不需要另装 Node 依赖。
+ZIP 不提交到 git。可以从 [GitHub Releases](https://github.com/BlackFlame33/grub-atelier/releases) 下载，或本地 `npm run build:public` 后从 `dist/public/` 取。每个 ZIP 自带安装器，不需要另装 Node 依赖。
 
 ```powershell
 Expand-Archive .\rhodes-prts-open-ventoy-v3.0.0.zip -DestinationPath .\grub-atelier
@@ -96,6 +96,6 @@ ZIP 以固定顺序、文件权限和本地 `ZIP_MTIME` 打包，同输入同环
 
 ## 许可与致谢
 
-原创代码、工具、文档与原创装饰采用 [MIT](LICENSE)。构建位图使用 Archivo Black、Rajdhani、IBM Plex Mono、Noto Sans SC；仓库还保留 Barlow Condensed 备选。它们均附 SIL Open Font License 1.1，见 `assets/fonts/OFL-*.txt`。运行时 GRUB 字体是 Noto Sans SC 的 OFL 衍生位图。
+原创代码、工具、文档与原创装饰采用 [MIT](LICENSE)。构建位图使用 Saira、Rajdhani、IBM Plex Mono、Noto Sans SC；仓库还保留 Archivo Black 与 Barlow Condensed 备选。它们均附 SIL Open Font License 1.1，见 `assets/fonts/OFL-*.txt`。运行时 GRUB 字体是 Noto Sans SC 的 OFL 衍生位图。
 
 《明日方舟》《明日方舟：终末地》及 Ventoy、GRUB 等名称属于各自权利人。本项目是非官方粉丝主题工程，与权利人或 Ventoy 作者没有隶属、赞助或背书关系。公开仓库不包含游戏官方插画；含此类素材的本地构建不随仓库分发。

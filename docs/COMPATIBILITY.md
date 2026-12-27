@@ -11,20 +11,20 @@
 | 宿主 | Windows 上的 WSL Ubuntu 24.04；隔离的 8 GB exFAT 测试盘 |
 | GRUB 工具链 | GRUB 2.12 的 `grub-mkfont`，PF2 随包携带 |
 | 构建环境 | Node.js 24.15.0 实测；`engines` 要求 ≥22.18.0 |
-| GRUB 实际字体 | Noto Sans SC Bold/Regular 生成的 PF2。归档里的 Archivo Black、Rajdhani、IBM Plex Mono 仅由渲染器用于烘焙背景的字形；Barlow Condensed 是保留的 OFL 资源，当前不进入成品 |
-| 成品 | Open 三个 ZIP、local archive 三个 ZIP；都是 2.0.0、98 个条目、每主题 44 文件 |
+| GRUB 实际字体 | Noto Sans SC Bold/Regular 生成的 PF2。Saira、Rajdhani、IBM Plex Mono 仅由渲染器用于烘焙背景字形；Archivo Black、Barlow Condensed 是保留的 OFL 资源，当前产物不引用 |
+| 成品 | Open 三个 ZIP、local archive 三个 ZIP；都是 3.0.0、每主题 15 档原生布局、每个主题目录 41 文件 |
 
 | 对象 | UEFI 1920×1080 | 原生 1280×720 | legacy BIOS |
 | --- | --- | --- | --- |
-| Open FROST DOCK（Rhodes） | PASS；默认菜单、滚动、全部运行变量、临时倒计时进度条 | PASS；单主题包、测试盘强制 `gfxmode: "1280x720"`、独立 20/14/12 px 字体 | 前代版本曾实拍；最终 v2 只列为 UEFI 验证 |
-| Open SIGNAL FIELD（Endfield） | PASS；同上；F5 可从 Rhodes 热切到本主题 | PASS；单主题包、强制 720，六类变量含 flags 布局正常 | 前代同一引擎布局 PASS；最终 v2 归档仅做 UEFI 取证 |
-| 双主题 Open 包 | PASS；两套经 F5 Theme Select 在本次会话切换 | 包内无 720 档 | 随 Ventoy 插件加载；未把该组合单列为最终验收 |
-| 私有 archive 成品 | 共享渲染器输出做过静态检查与构建校验；旧的 12 角色池实际运行的是各自前代独立引擎。新 archive ZIP 未做最终逐角色实机复测 | 背景经检查；未列为实际运行项 | 未测新共享引擎 archive 包 |
-| 用户自备图 custom | 四个透明/不透明×主题组合由自动化测试解码验证；合成样张做过静态检查。未把自备图包作为最终实机验收项 | 两档均输出；未单独实机跑 | 未测 |
+| Open FROST DOCK（Rhodes） | 本次终末地改造未复测；沿用前代 UEFI 实拍记录 | 未在本次复测 | 未在本次复测 |
+| Open SIGNAL FIELD（Endfield） | PASS；五条测试镜像、默认选中、长混合名硬裁、Saira 字距与等高线观测场完整 | PASS；单主题包、测试盘强制原生 720 排版 | 未在本次复测 |
+| 双主题 Open 包 | 构建与校验通过；本次未做 F5 切换复测 | 包内包含 15 档；本次未单独实拍 | 未复测 |
+| 私有 archive 成品 | Endfield 单主题 UEFI 1920×1080 实拍通过；其余 archive 成品本次未逐档复测 | 15 档背景经生成与校验；本次未单独实拍 | 未复测 |
+| 用户自备图 custom | 四个透明/不透明×主题组合及多档输出由自动化测试验证；共用 Endfield 几何与切片引擎，本次未做实拍 | 15 档均输出；未单独实机跑 | 未复测 |
 
 ## 已知边界
 
-- **分辨率**：公开成品只定义 1920×1080 与 1280×720。双主题包只含 1080p。单主题包用 `resolution_fit` 匹配包内两档；其它分辨率、4:3、超宽屏没有随附成品。强制 720 是修改测试盘 `gfxmode` 的结果，不等于所有 720p 显示器自动协商成功。
+- **分辨率**：v3 产出 15 档原生布局（从 640×480 到 3840×2160，含 4:3、16:10、16:9、21:9 与超宽），单主题包与双主题包都包含完整目录；预设用 `resolution_fit` 匹配当前可用模式。本次实拍只覆盖 Endfield 的 1920×1080 与 1280×720，其余档位仅做自动生成与图片/契约校验。强制 720 是修改测试盘 `gfxmode` 的结果，不等于所有 720p 显示器自动协商成功。
 - **颜色深度与加载时延**：未测 10-bit 输出、高刷新、冷启动耗时、慢速 U 盘的逐帧时间；未声称某个具体上限。
 - **固件策略**：未验证 Secure Boot 拒绝、厂商白名单、固件不加载 Ventoy 主题驱动等情况。发生时应先排除启动路径，不归因于配色。
 - **启动状态**：模式指示文字由 Ventoy 替换。`d/w/r/i/u` 只用于核对界面状态，不证明对应模式已成功把镜像启动到用户空间。Open 两主题的菜单/状态/滚动/倒计时为本轮实际 GRUB 项目验收。
@@ -39,3 +39,4 @@
 - `ventoy_top` 小数会触发 `unrecognized number`，现统一整数百分比。
 - 进度条若写带图像模式的 `bar_style` 而无对应位图，只剩文字；v2 以纯色前景、底轨、边线实现，Rhodes/Endfield 均实拍到了随剩余秒数变化的填充。Endfield 浅轨是为了墨字始终可读。
 - 曾发现 SIGNAL FIELD 720p 的栅格化画布误用布局宽高，背景右下缺块；最终统一以 1920×1080 设计网格绘制后按布局尺寸栅格化，最终原生 720 截图完整。
+- 本次终末地改造把标题与微字从 Archivo Black/Rajdhani 切换为 Saira 静态实例；实拍发现 `PROTOCOL`/`TERMINAL` 在 Saira 宽体下间距过紧，已加大副题间距。选中行的左侧三角改为朝右，和普通行刻线处于同一槽位，避免被读成返回箭头。
