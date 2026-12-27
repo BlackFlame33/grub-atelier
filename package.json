@@ -23,7 +23,7 @@
     "build:all": "npm run bundle && tsx src/cli.ts build --edition both"
   },
   "dependencies": {
-    "sharp": "^0.34.0",
+    "sharp": "^0.35.5",
     "@resvg/resvg-js": "^2.6.2",
     "fflate": "^0.8.2",
     "jsonc-parser": "^3.3.1"
